@@ -87,7 +87,7 @@ select:disabled, button:disabled { opacity: .55; cursor: default; }
       </label>
       <div class="boost-control">
         <span class="secondary" id="boost-state">Boost</span>
-        <label class="boost-duration">Laufzeit (Min.) <input id="boost-minutes" type="number" min="1" max="1440" step="any" required></label>
+        <label class="boost-duration">Laufzeit (Min.) <input id="boost-minutes" type="number" min="1" max="1440" step="any" required></label><div id="boost-remaining" hidden></div>
         <div class="toolbar">
           <button type="button" data-action="BoostFor">Starten</button>
           <button type="button" data-action="Boost" data-value="0">Aus</button>
@@ -125,6 +125,13 @@ function updateBoostDuration() {
     }
     boostDefault = nextDefault;
     boostMinutes.disabled = busy || !state.enabled;
+    const remaining = document.getElementById('boost-remaining');
+    const endsAt = state.boostEndsAt || 0;
+    remaining.hidden = endsAt === 0;
+    const seconds = Math.max(0, Math.ceil(endsAt - Date.now() / 1000));
+    remaining.textContent = seconds > 0
+        ? 'Restzeit ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' Min.'
+        : endsAt > 0 ? 'Abgelaufen · Stufe 1 ausstehend' : '';
 }
 
 function render() {

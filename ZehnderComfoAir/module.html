@@ -63,7 +63,7 @@ button:focus-visible,.drawer-toggle:focus-visible{outline:3px solid var(--accent
 <details class="control-drawer" id="controlDrawer" open><summary class="drawer-toggle"><span class="drawer-title"><span class="drawer-icon">⚙</span><span>Steuerung</span></span><span class="drawer-hint">Lüftungsstufen · Modus · Boost · Bypass · Temperatur</span></summary><div class="drawer-body"><div class="controls">
 <div><div class="section">Lüftungsstufe</div><div class="segments"><button data-action="Speed" data-value="0">0</button><button data-action="Speed" data-value="1">1</button><button data-action="Speed" data-value="2">2</button><button data-action="Speed" data-value="3">3</button></div></div>
 <div><div class="section">Betriebsart</div><div class="segments two"><button data-action="Mode" data-value="0">Automatik</button><button data-action="Mode" data-value="1">Manuell</button></div></div>
-<div><div class="section">Boost</div><label class="boost-duration">Laufzeit (Min.) <input id="boost-minutes" type="number" min="1" max="1440" step="any" required></label><div class="segments two"><button data-action="BoostFor">Starten</button><button data-action="Boost" data-value="0">Aus</button></div></div>
+<div><div class="section">Boost</div><label class="boost-duration">Laufzeit (Min.) <input id="boost-minutes" type="number" min="1" max="1440" step="any" required></label><div id="boost-remaining" hidden></div><div class="segments two"><button data-action="BoostFor">Starten</button><button data-action="Boost" data-value="0">Aus</button></div></div>
 <div><div class="section">Bypass</div><div class="segments three"><button data-action="Bypass" data-value="0">Auto</button><button data-action="Bypass" data-value="1">Ein</button><button data-action="Bypass" data-value="2">Aus</button></div></div>
 <div><div class="section">Temperaturprofil</div><div class="segments three"><button data-action="TempProfile" data-value="0">Normal</button><button data-action="TempProfile" data-value="1">Kühl</button><button data-action="TempProfile" data-value="2">Warm</button></div></div></div>
 </div><div class="toolbar"><button data-action="TileRefresh">↻ Messwerte lesen</button><button data-action="TileReadStatus">Betriebszustände lesen</button></div><div class="error" id="error" role="alert"></div></div></details></main>
@@ -83,6 +83,13 @@ function updateBoostDuration() {
     }
     boostDefault = nextDefault;
     boostMinutes.disabled = busy || !state.enabled;
+    const remaining = document.getElementById('boost-remaining');
+    const endsAt = state.boostEndsAt || 0;
+    remaining.hidden = endsAt === 0;
+    const seconds = Math.max(0, Math.ceil(endsAt - Date.now() / 1000));
+    remaining.textContent = seconds > 0
+        ? 'Restzeit ' + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' Min.'
+        : endsAt > 0 ? 'Abgelaufen · Stufe 1 ausstehend' : '';
 }
 
 function render() {

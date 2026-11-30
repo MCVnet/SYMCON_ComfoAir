@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 · Build 115
+
+- Beide Kacheln zählen die Boost-Restzeit herunter. Beim Ablauf oder manuellen Ausschalten fordert Symcon Lüftungsstufe 1 an.
+
 ## 1.0.5 · Build 114
 
 - Boost-Laufzeit in Minuten direkt in Standard- und Mini-Kachel einstellen und Boost starten oder abbrechen.

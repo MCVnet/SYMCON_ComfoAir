@@ -32,6 +32,8 @@ class ZehnderComfoAir extends IPSModule
         $this->RegisterPropertyInteger('BoostSeconds', 600);
         $this->RegisterPropertyInteger('BypassSeconds', 3600);
         $this->RegisterAttributeInteger('NodeID', 0);
+        $this->RegisterAttributeInteger('BoostEndsAt', 0);
+        $this->RegisterTimer('BoostExpiry', 0, 'ZQN_CheckBoostExpiry($_IPS["TARGET"]);');
         $this->RegisterTimer('SensorTimer', 0, 'ZQN_ReadSensors($_IPS["TARGET"]);');
         $this->RegisterVariableString('ControlStatus', 'Steuerung / Diagnose', '', 9);
         $this->RegisterVariableString('ControlObserved', 'Rückgelesene Betriebszustände', '', 10);
@@ -74,6 +76,7 @@ class ZehnderComfoAir extends IPSModule
         }
         $interval = max(0, $this->ReadPropertyInteger('Interval'));
         $this->SetTimerInterval('SensorTimer', $interval > 0 ? max(5, $interval) * 1000 : 0);
+        $this->SetTimerInterval('BoostExpiry', $this->ReadPropertyBoolean('EnableControl') && $this->ReadAttributeInteger('BoostEndsAt') > 0 ? 1000 : 0);
         $titleMode = $this->ReadPropertyString('TileTitleMode');
         if (function_exists('IPS_SetHiddenTitle') && $titleMode !== $this->ReadAttributeString('AppliedTileTitleMode')) {
             if (IPS_SetHiddenTitle($this->InstanceID, $titleMode !== 'native')) {
@@ -509,17 +512,22 @@ class ZehnderComfoAir extends IPSModule
         }
     }
 
-    private function controlTransaction(array $commands, string $label, string $ident, $value): void
+    private function controlTransaction(array $commands, string $label, string $ident, $value, int $boostSeconds = 0, int $expiredAt = 0): void
     {
         if (!$this->ReadPropertyBoolean('EnableControl')) {
             throw new Exception('Schreibzugriff in der Instanzkonfiguration nicht freigegeben');
         }
         $lockName = $this->tcpLockName();
-        $this->enterTcpLock($lockName, true);
+        if (!$this->enterTcpLock($lockName, $expiredAt === 0)) {
+            return;
+        }
         $socket = false;
         $started = false;
         $node = 0;
         try {
+            if ($expiredAt !== 0 && $this->ReadAttributeInteger('BoostEndsAt') !== $expiredAt) {
+                return;
+            }
             $host = trim($this->ReadPropertyString('Host'));
             if (!filter_var($host, FILTER_VALIDATE_IP)) { throw new Exception('Ungültige Gateway-IP'); }
             $bridgeHex = $this->ReadAttributeString('BridgeUUID');
@@ -588,10 +596,20 @@ class ZehnderComfoAir extends IPSModule
             $this->SetValue('ControlStatus', $status);
             $this->SetValue('LastCommand', $timestamp . ' | ' . $ident . ' = ' . (int) $value . ' | ' . $status);
             // The acknowledged request is reflected in every entry point.
+            if ($ident === 'Boost') {
+                $this->WriteAttributeInteger('BoostEndsAt', $value ? time() + $boostSeconds : 0);
+                $this->SetTimerInterval('BoostExpiry', $value ? 1000 : 0);
+                if (!$value) {
+                    $this->SetValue('Speed', 1);
+                }
+            }
             $this->SetValue($ident, $value);
         } catch (Throwable $e) {
             $this->SetValue('ControlStatus', date('Y-m-d H:i:s') . ': ' . $label . ' FEHLER: ' . $e->getMessage());
             $this->SetValue('LastCommand', date('Y-m-d H:i:s') . ' | FEHLER ' . $ident . ': ' . $e->getMessage());
+            if ($expiredAt !== 0) {
+                $this->SetTimerInterval('BoostExpiry', 5000);
+            }
             $this->SendDebug('Steuerung', $e->getMessage(), 0);
             throw $e;
         } finally {
@@ -636,8 +654,27 @@ class ZehnderComfoAir extends IPSModule
 
     private function applyBoost(bool $on, int $seconds): void
     {
-        $command = $on ? $this->timerCommand(1, 6, 3, $seconds) : $this->cancelCommand(1, 6);
-        $this->controlTransaction([$command], $on ? 'Boost EIN (' . $seconds . ' s)' : 'Boost AUS', 'Boost', $on);
+        if ($on) {
+            $this->controlTransaction([$this->timerCommand(1, 6, 3, $seconds)], 'Boost EIN (' . $seconds . ' s)', 'Boost', true, $seconds);
+            return;
+        }
+        $commands = [$this->cancelCommand(1, 6), $this->timerCommand(1, 1, 1, 1)];
+        $this->controlTransaction($commands, 'Boost AUS, Lüftungsstufe 1', 'Boost', false);
+    }
+
+    public function CheckBoostExpiry(): void
+    {
+        $deadline = $this->ReadAttributeInteger('BoostEndsAt');
+        if ($deadline === 0 || time() < $deadline || !$this->ReadPropertyBoolean('EnableControl')) {
+            return;
+        }
+
+        try {
+            // ComfoAir expires the boost itself. Only the fallback speed is sent here.
+            $this->controlTransaction([$this->timerCommand(1, 1, 1, 1)], 'Boost abgelaufen, Lüftungsstufe 1', 'Boost', false, 0, $deadline);
+        } catch (Throwable $e) {
+            $this->SendDebug('Boost-Ablauf', $e->getMessage(), 0);
+        }
     }
     public function SetBypass(int $mode): void
     {
@@ -727,6 +764,7 @@ class ZehnderComfoAir extends IPSModule
                 : '',
             'enabled' => $this->ReadPropertyBoolean('EnableControl'),
             'boostSeconds' => $this->configuredBoostSeconds(),
+            'boostEndsAt' => $this->ReadAttributeInteger('BoostEndsAt'),
             'theme' => $this->ReadPropertyString('TileTheme'),
             'interval' => $this->ReadPropertyInteger('Interval'),
             'values' => [],
