@@ -1,7 +1,7 @@
 # IP-Symcon Module Store
 
 Repository: `https://github.com/MCVnet/SYMCON_ComfoAir`
-Release-Tag: `v1.0.5-r3` (Modulversion 1.0.5, Build 107)
+Release-Tag: `v1.0.5-r4` (Modulversion 1.0.5, Build 108)
 Branch: `main`
 
 - `library.json` befindet sich im Repository-Hauptverzeichnis.

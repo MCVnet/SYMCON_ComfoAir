@@ -1,11 +1,6 @@
 {
   "elements": [
     {
-      "type": "Label",
-      "caption": "GitHub-Dokumentation https://github.com/MCVnet/SYMCON_ComfoAir#readme",
-      "link": true
-    },
-    {
       "type": "ExpansionPanel",
       "caption": "ComfoConnect LAN C",
       "expanded": true,
@@ -267,30 +262,43 @@
     },
     {
       "type": "RowLayout",
+      "halign": "between",
       "items": [
         {
-          "type": "Button",
-          "caption": "Gateway suchen",
-          "onClick": "ZQN_Discover($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id));",
-          "link": false
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "Button",
+              "caption": "Gateway suchen",
+              "onClick": "ZQN_Discover($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Verbindung testen",
+              "onClick": "ZQN_TestConnection($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Sensoren lesen",
+              "onClick": "ZQN_ReadSensorsNow($id); echo GetValue(IPS_GetObjectIDByIdent('SensorDiagnostics', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Zustand lesen",
+              "onClick": "ZQN_ReadControlStatus($id); echo GetValue(IPS_GetObjectIDByIdent('ControlObserved', $id));",
+              "link": false
+            }
+          ]
         },
         {
           "type": "Button",
-          "caption": "Verbindung testen",
-          "onClick": "ZQN_TestConnection($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id));",
-          "link": false
-        },
-        {
-          "type": "Button",
-          "caption": "Sensoren lesen",
-          "onClick": "ZQN_ReadSensorsNow($id); echo GetValue(IPS_GetObjectIDByIdent('SensorDiagnostics', $id));",
-          "link": false
-        },
-        {
-          "type": "Button",
-          "caption": "Zustand lesen",
-          "onClick": "ZQN_ReadControlStatus($id); echo GetValue(IPS_GetObjectIDByIdent('ControlObserved', $id));",
-          "link": false
+          "caption": "GitHub-Dokumentation ↗",
+          "width": "205px",
+          "onClick": "echo 'https://github.com/MCVnet/SYMCON_ComfoAir#readme';",
+          "link": true
         }
       ]
     }

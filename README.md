@@ -22,7 +22,7 @@ Ein IP-Symcon-Modul (SymBox/Windows/Linux) zur lokalen Kommunikation mit **Zehnd
 
 ## Instanzmaske
 
-Der GitHub-Dokumentationslink steht oben in der Instanzmaske. Die Einstellungen sind nach ComfoConnect LAN C, Sensorabfrage, Visualisierung und Steuerung gruppiert. Die Direktsteuerung ist aufklappbar und ordnet ihre Buttons nach Funktion. Gateway-Suche, Verbindungstest, Sensorabfrage und Statusrücklesung stehen ganz unten in einer Zeile.
+Der Button **GitHub-Dokumentation ↗** steht am rechten Ende der unteren Aktionsleiste. Die Einstellungen sind nach ComfoConnect LAN C, Sensorabfrage, Visualisierung und Steuerung gruppiert. Die Direktsteuerung ist aufklappbar und ordnet ihre Buttons nach Funktion. Gateway-Suche, Verbindungstest, Sensorabfrage und Statusrücklesung stehen ganz unten in einer Zeile.
 
 ## Funktionen
 
