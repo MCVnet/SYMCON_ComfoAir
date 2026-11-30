@@ -24,6 +24,8 @@ Ein IP-Symcon-Modul (SymBox/Windows/Linux) zur lokalen Kommunikation mit **Zehnd
 
 Der Button **GitHub-Dokumentation ↗** steht direkt rechts neben **Zustand lesen** in der unteren Aktionsleiste. Die Einstellungen sind nach ComfoConnect LAN C, Sensorabfrage, Visualisierung und Steuerung gruppiert. Die Direktsteuerung ist aufklappbar und ordnet ihre Buttons nach Funktion. Gateway-Suche, Verbindungstest, Sensorabfrage und Statusrücklesung stehen ganz unten in einer Zeile.
 
+Nach bestätigten Steuerbefehlen wird die zugehörige Bedienvariable aktualisiert, auch bei Bedienung über die Instanzmaske. Die Geräte-Rücklesung erfolgt separat über **Zustand lesen**.
+
 ## Funktionen
 
 - Temperaturen Außen-/Zu-/Ab-/Fortluft

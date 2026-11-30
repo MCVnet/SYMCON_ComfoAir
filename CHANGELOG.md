@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 · Build 111
+
+- Nach RMI-Bestätigung aktualisieren Instanzbuttons, Variablenaktionen, Kacheln und Skriptaufrufe dieselben Bedienvariablen sofort.
+
 ## 1.0.5 · Build 110
 
 - GitHub-Dokumentation steht in der Aktionsleiste direkt neben Zustand lesen.

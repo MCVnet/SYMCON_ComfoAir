@@ -482,26 +482,17 @@ class ZehnderComfoAir extends IPSModule
         if (!$this->ReadPropertyBoolean('EnableControl')) {
             throw new Exception('Steuerung gesperrt: erst in der Instanz freigeben');
         }
-        try {
-            switch ($ident) {
-                case 'Speed': $this->SetSpeed((int)$value); break;
-                case 'Mode': $this->SetMode((int)$value); break;
-                case 'Boost': $this->SetBoost((bool)$value); break;
-                case 'Bypass': $this->SetBypass((int)$value); break;
-                case 'TempProfile': $this->SetTemperatureProfile((int)$value); break;
-                default: throw new Exception('Unbekannte Steueraktion: ' . $ident);
-            }
-            // Anforderung, nicht gemessener Istzustand. Rücklesung separat prüfen.
-            $this->SetValue($ident, $value);
-            $this->SetValue('LastCommand', date('Y-m-d H:i:s') . ' | ' . $ident . ' = ' . (int)$value . ' | ' . GetValue($this->GetIDForIdent('ControlStatus')));
-            $this->sendTileUpdate();
-        } catch (Throwable $e) {
-            $this->SetValue('LastCommand', date('Y-m-d H:i:s') . ' | FEHLER ' . $ident . ': ' . $e->getMessage());
-            throw $e;
+        switch ($ident) {
+            case 'Speed': $this->SetSpeed((int)$value); break;
+            case 'Mode': $this->SetMode((int)$value); break;
+            case 'Boost': $this->SetBoost((bool)$value); break;
+            case 'Bypass': $this->SetBypass((int)$value); break;
+            case 'TempProfile': $this->SetTemperatureProfile((int)$value); break;
+            default: throw new Exception('Unbekannte Steueraktion: ' . $ident);
         }
     }
 
-    private function controlTransaction(array $commands, string $label): void
+    private function controlTransaction(array $commands, string $label, string $ident, $value): void
     {
         if (!$this->ReadPropertyBoolean('EnableControl')) {
             throw new Exception('Schreibzugriff in der Instanzkonfiguration nicht freigegeben');
@@ -573,9 +564,17 @@ class ZehnderComfoAir extends IPSModule
                 }
                 if (!$found) { throw new Exception('Keine Bestätigung für Steuertelegramm ' . ($index + 1)); }
             }
-            $this->SetValue('ControlStatus', date('Y-m-d H:i:s') . ': ' . $label . ' bestätigt (RMI).' . ($reports ? ' Antwortdaten: ' . implode(', ', $reports) . '.' : '') . ' Betriebszustand noch nicht rückgelesen.');
+            $timestamp = date('Y-m-d H:i:s');
+            $status = $timestamp . ': ' . $label . ' bestätigt (RMI).'
+                . ($reports ? ' Antwortdaten: ' . implode(', ', $reports) . '.' : '')
+                . ' Betriebszustand noch nicht rückgelesen.';
+            $this->SetValue('ControlStatus', $status);
+            $this->SetValue('LastCommand', $timestamp . ' | ' . $ident . ' = ' . (int) $value . ' | ' . $status);
+            // The acknowledged request is reflected in every entry point.
+            $this->SetValue($ident, $value);
         } catch (Throwable $e) {
             $this->SetValue('ControlStatus', date('Y-m-d H:i:s') . ': ' . $label . ' FEHLER: ' . $e->getMessage());
+            $this->SetValue('LastCommand', date('Y-m-d H:i:s') . ' | FEHLER ' . $ident . ': ' . $e->getMessage());
             $this->SendDebug('Steuerung', $e->getMessage(), 0);
             throw $e;
         } finally {
@@ -585,6 +584,7 @@ class ZehnderComfoAir extends IPSModule
             }
             IPS_SemaphoreLeave($lockName);
         }
+        $this->sendTileUpdate();
     }
 
     private function timerCommand(int $subunit, int $timer, int $value, int $duration): string
@@ -599,30 +599,30 @@ class ZehnderComfoAir extends IPSModule
     public function SetSpeed(int $speed): void
     {
         if ($speed < 0 || $speed > 3) { throw new Exception('Lüftungsstufe muss 0–3 sein'); }
-        $this->controlTransaction([$this->timerCommand(1, 1, $speed, 1)], 'Lüftungsstufe ' . $speed);
+        $this->controlTransaction([$this->timerCommand(1, 1, $speed, 1)], 'Lüftungsstufe ' . $speed, 'Speed', $speed);
     }
     public function SetMode(int $mode): void
     {
         if (!in_array($mode, [0, 1], true)) { throw new Exception('Modus: 0 Automatik, 1 Manuell'); }
         $commands = $mode === 0 ? [$this->cancelCommand(8, 1), $this->cancelCommand(1, 1)] : [$this->timerCommand(8, 1, 1, 1)];
-        $this->controlTransaction($commands, $mode === 0 ? 'Automatik' : 'Manuell');
+        $this->controlTransaction($commands, $mode === 0 ? 'Automatik' : 'Manuell', 'Mode', $mode);
     }
     public function SetBoost(bool $on): void
     {
         $seconds = max(60, min(86400, $this->ReadPropertyInteger('BoostSeconds')));
-        $this->controlTransaction([$on ? $this->timerCommand(1, 6, 3, $seconds) : $this->cancelCommand(1, 6)], $on ? 'Boost EIN' : 'Boost AUS');
+        $this->controlTransaction([$on ? $this->timerCommand(1, 6, 3, $seconds) : $this->cancelCommand(1, 6)], $on ? 'Boost EIN' : 'Boost AUS', 'Boost', $on);
     }
     public function SetBypass(int $mode): void
     {
         if ($mode < 0 || $mode > 2) { throw new Exception('Bypass: 0 Auto, 1 Ein, 2 Aus'); }
         $seconds = max(60, min(86400, $this->ReadPropertyInteger('BypassSeconds')));
         $command = $mode === 0 ? $this->cancelCommand(2, 1) : $this->timerCommand(2, 1, $mode, $seconds);
-        $this->controlTransaction([$command], 'Bypass ' . ['Auto', 'Ein', 'Aus'][$mode]);
+        $this->controlTransaction([$command], 'Bypass ' . ['Auto', 'Ein', 'Aus'][$mode], 'Bypass', $mode);
     }
     public function SetTemperatureProfile(int $mode): void
     {
         if ($mode < 0 || $mode > 2) { throw new Exception('Temperaturprofil: 0 Normal, 1 Kühl, 2 Warm'); }
-        $this->controlTransaction([$this->timerCommand(3, 1, $mode, 0xFFFFFFFF)], 'Temperaturprofil ' . ['Normal', 'Kühl', 'Warm'][$mode]);
+        $this->controlTransaction([$this->timerCommand(3, 1, $mode, 0xFFFFFFFF)], 'Temperaturprofil ' . ['Normal', 'Kühl', 'Warm'][$mode], 'TempProfile', $mode);
     }
 
     public function ReadControlStatus(): void
