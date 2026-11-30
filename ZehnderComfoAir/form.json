@@ -294,6 +294,10 @@
           "link": true
         }
       ]
+    },
+    {
+      "type": "Label",
+      "caption": "Autor: Matthias Vogel"
     }
   ]
 }
