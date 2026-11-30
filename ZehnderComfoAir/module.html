@@ -46,6 +46,8 @@ button:focus-visible,.drawer-toggle:focus-visible{outline:3px solid var(--accent
 /* Short landscape tiles prioritize values and controls over decoration. */
 @media(max-height:479px){.appliance{display:none}.layout{grid-template-columns:minmax(0,1fr)}}
 .tile-title { min-width: 0; overflow-wrap: anywhere; }
+.boost-duration { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.boost-duration input { box-sizing: border-box; width: 5em; max-width: 100%; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 3px; }
 </style></head><body><main class="dashboard" id="app"><header><strong class="tile-title" id="tile-title" hidden></strong><div class="status" id="status" role="status">WIRD GELADEN</div></header>
 <div class="layout"><div class="readings">
 <div class="metric"><span class="ico">❄</span><div class="label">Außentemperatur</div><div class="value"><span data-val="276">—</span> <span class="unit">°C</span></div></div>
@@ -61,7 +63,7 @@ button:focus-visible,.drawer-toggle:focus-visible{outline:3px solid var(--accent
 <details class="control-drawer" id="controlDrawer" open><summary class="drawer-toggle"><span class="drawer-title"><span class="drawer-icon">⚙</span><span>Steuerung</span></span><span class="drawer-hint">Lüftungsstufen · Modus · Boost · Bypass · Temperatur</span></summary><div class="drawer-body"><div class="controls">
 <div><div class="section">Lüftungsstufe</div><div class="segments"><button data-action="Speed" data-value="0">0</button><button data-action="Speed" data-value="1">1</button><button data-action="Speed" data-value="2">2</button><button data-action="Speed" data-value="3">3</button></div></div>
 <div><div class="section">Betriebsart</div><div class="segments two"><button data-action="Mode" data-value="0">Automatik</button><button data-action="Mode" data-value="1">Manuell</button></div></div>
-<div><div class="section">Boost</div><div class="segments two"><button data-action="Boost" data-value="1">Ein</button><button data-action="Boost" data-value="0">Aus</button></div></div>
+<div><div class="section">Boost</div><label class="boost-duration">Laufzeit (Min.) <input id="boost-minutes" type="number" min="1" max="1440" step="any" required></label><div class="segments two"><button data-action="BoostFor">Starten</button><button data-action="Boost" data-value="0">Aus</button></div></div>
 <div><div class="section">Bypass</div><div class="segments three"><button data-action="Bypass" data-value="0">Auto</button><button data-action="Bypass" data-value="1">Ein</button><button data-action="Bypass" data-value="2">Aus</button></div></div>
 <div><div class="section">Temperaturprofil</div><div class="segments three"><button data-action="TempProfile" data-value="0">Normal</button><button data-action="TempProfile" data-value="1">Kühl</button><button data-action="TempProfile" data-value="2">Warm</button></div></div></div>
 </div><div class="toolbar"><button data-action="TileRefresh">↻ Messwerte lesen</button><button data-action="TileReadStatus">Betriebszustände lesen</button></div><div class="error" id="error" role="alert"></div></div></details></main>
@@ -71,8 +73,20 @@ const controls = [...document.querySelectorAll('[data-action]')];
 const error = document.getElementById('error');
 const statusLabel = document.getElementById('status');
 let busy = false;
+const boostMinutes = document.getElementById('boost-minutes');
+let boostDefault = '';
+
+function updateBoostDuration() {
+    const nextDefault = String((state.boostSeconds ?? 600) / 60);
+    if (nextDefault !== boostDefault && boostMinutes.value === boostDefault) {
+        boostMinutes.value = nextDefault;
+    }
+    boostDefault = nextDefault;
+    boostMinutes.disabled = busy || !state.enabled;
+}
 
 function render() {
+    updateBoostDuration();
     const title = document.getElementById('tile-title');
     title.textContent = state.title || '';
     title.hidden = !state.title;
@@ -115,11 +129,14 @@ function handleMessage(message) {
 controls.forEach(button => button.addEventListener('click', async () => {
     if (busy || button.disabled) return;
     const { action, value } = button.dataset;
+    if (action === 'BoostFor' && !boostMinutes.reportValidity()) return;
+    const seconds = Math.round(boostMinutes.valueAsNumber * 60);
     busy = true;
     error.textContent = '';
     render();
     try {
-        await requestAction(action, action === 'Boost' ? value === '1' : value == null ? '' : Number(value));
+        const payload = action === 'BoostFor' ? seconds : action === 'Boost' ? false : value == null ? '' : Number(value);
+        await requestAction(action, payload);
     } catch (e) {
         error.textContent = String(e.message || e);
     } finally {

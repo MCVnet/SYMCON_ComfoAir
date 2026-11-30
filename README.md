@@ -28,6 +28,8 @@ Nach bestätigten Steuerbefehlen wird die zugehörige Bedienvariable aktualisier
 
 Unter **Visualisierung → Kachelüberschrift** kannst du den Symcon-Titel verwenden, einen eigenen Text anzeigen oder die Überschrift ausblenden. Ab Symcon 9.1 blendet das Modul den Symcon-Titel bei eigener oder ausgeblendeter Überschrift aus. In älteren Versionen bleibt die Symcon-Titelzeile sichtbar.
 
+In der Kachel unter **Steuerung → Boost** stellst du die Laufzeit in Minuten ein und wählst **Starten**. Der LAN C beendet den Boost nach Ablauf des Timers. **Aus** bricht ihn vorzeitig ab. Die Instanzeinstellung **Boost-Dauer** liefert den Vorgabewert und gilt weiterhin für die Instanzbuttons und die Symcon-Variable.
+
 ## Funktionen
 
 - Temperaturen Außen-/Zu-/Ab-/Fortluft

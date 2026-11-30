@@ -491,6 +491,14 @@ class ZehnderComfoAir extends IPSModule
         if (!$this->ReadPropertyBoolean('EnableControl')) {
             throw new Exception('Steuerung gesperrt: erst in der Instanz freigeben');
         }
+        if ($ident === 'BoostFor') {
+            $seconds = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 60, 'max_range' => 86400]]);
+            if ($seconds === false) {
+                throw new InvalidArgumentException('Die Boost-Laufzeit muss zwischen 1 und 1440 Minuten liegen.');
+            }
+            $this->applyBoost(true, $seconds);
+            return;
+        }
         switch ($ident) {
             case 'Speed': $this->SetSpeed((int)$value); break;
             case 'Mode': $this->SetMode((int)$value); break;
@@ -618,8 +626,18 @@ class ZehnderComfoAir extends IPSModule
     }
     public function SetBoost(bool $on): void
     {
-        $seconds = max(60, min(86400, $this->ReadPropertyInteger('BoostSeconds')));
-        $this->controlTransaction([$on ? $this->timerCommand(1, 6, 3, $seconds) : $this->cancelCommand(1, 6)], $on ? 'Boost EIN' : 'Boost AUS', 'Boost', $on);
+        $this->applyBoost($on, $this->configuredBoostSeconds());
+    }
+
+    private function configuredBoostSeconds(): int
+    {
+        return max(60, min(86400, $this->ReadPropertyInteger('BoostSeconds')));
+    }
+
+    private function applyBoost(bool $on, int $seconds): void
+    {
+        $command = $on ? $this->timerCommand(1, 6, 3, $seconds) : $this->cancelCommand(1, 6);
+        $this->controlTransaction([$command], $on ? 'Boost EIN (' . $seconds . ' s)' : 'Boost AUS', 'Boost', $on);
     }
     public function SetBypass(int $mode): void
     {
@@ -708,6 +726,7 @@ class ZehnderComfoAir extends IPSModule
                 ? ($title !== '' ? $title : 'Zehnder ComfoAir')
                 : '',
             'enabled' => $this->ReadPropertyBoolean('EnableControl'),
+            'boostSeconds' => $this->configuredBoostSeconds(),
             'theme' => $this->ReadPropertyString('TileTheme'),
             'interval' => $this->ReadPropertyInteger('Interval'),
             'values' => [],

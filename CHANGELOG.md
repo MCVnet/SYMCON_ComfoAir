@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 · Build 114
+
+- Boost-Laufzeit in Minuten direkt in Standard- und Mini-Kachel einstellen und Boost starten oder abbrechen.
+
 ## 1.0.5 · Build 113
 
 - Standard- und Mini-Kachel unterstützen Symcon-Titel, eine eigene Überschrift oder eine ausgeblendete Überschrift.

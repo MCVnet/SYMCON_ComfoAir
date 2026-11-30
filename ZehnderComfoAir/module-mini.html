@@ -52,6 +52,8 @@ select:disabled, button:disabled { opacity: .55; cursor: default; }
 #error:empty { display: none; }
 @media (max-width: 210px) { .controls, .toolbar { grid-template-columns: minmax(0,1fr); } }
 .tile-title { min-width: 0; overflow-wrap: anywhere; }
+.boost-duration { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.boost-duration input { box-sizing: border-box; width: 5em; max-width: 100%; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 3px; }
 </style>
 </head>
 <body>
@@ -83,9 +85,14 @@ select:disabled, button:disabled { opacity: .55; cursor: default; }
       <label><span class="secondary">Betriebsart</span>
         <select data-action="Mode"><option value="" disabled>—</option><option value="0">Automatik</option><option value="1">Manuell</option></select>
       </label>
-      <label><span class="secondary">Boost</span>
-        <select data-action="Boost"><option value="" disabled>—</option><option value="0">Aus</option><option value="1">Ein</option></select>
-      </label>
+      <div class="boost-control">
+        <span class="secondary" id="boost-state">Boost</span>
+        <label class="boost-duration">Laufzeit (Min.) <input id="boost-minutes" type="number" min="1" max="1440" step="any" required></label>
+        <div class="toolbar">
+          <button type="button" data-action="BoostFor">Starten</button>
+          <button type="button" data-action="Boost" data-value="0">Aus</button>
+        </div>
+      </div>
       <label><span class="secondary">Bypass</span>
         <select data-action="Bypass"><option value="" disabled>—</option><option value="0">Auto</option><option value="1">Ein</option><option value="2">Aus</option></select>
       </label>
@@ -108,8 +115,20 @@ const requested = document.getElementById('requested');
 const error = document.getElementById('error');
 const controls = [...app.querySelectorAll('[data-action]')];
 let busy = false;
+const boostMinutes = document.getElementById('boost-minutes');
+let boostDefault = '';
+
+function updateBoostDuration() {
+    const nextDefault = String((state.boostSeconds ?? 600) / 60);
+    if (nextDefault !== boostDefault && boostMinutes.value === boostDefault) {
+        boostMinutes.value = nextDefault;
+    }
+    boostDefault = nextDefault;
+    boostMinutes.disabled = busy || !state.enabled;
+}
 
 function render() {
+    updateBoostDuration();
     const title = document.getElementById('tile-title');
     title.textContent = state.title || '';
     title.hidden = !state.title;
@@ -127,6 +146,7 @@ function render() {
 
     const requests = state.requests || {};
     const mode = ['Auto', 'Manuell'][requests.Mode];
+    document.getElementById('boost-state').textContent = requests.Boost == null ? 'Boost' : requests.Boost ? 'Boost · Ein' : 'Boost · Aus';
     requested.textContent = [
         requests.Speed == null ? '' : 'Stufe ' + requests.Speed,
         mode || ''
@@ -134,7 +154,8 @@ function render() {
 
     controls.forEach(control => {
         const isSelect = control.tagName === 'SELECT';
-        control.disabled = busy || (isSelect && !state.enabled);
+        const readOnly = ['TileRefresh', 'TileReadStatus'].includes(control.dataset.action);
+        control.disabled = busy || (!readOnly && !state.enabled);
         if (isSelect) {
             const value = requests[control.dataset.action];
             control.value = value == null ? '' : String(Number(value));
@@ -157,13 +178,15 @@ function handleMessage(message) {
 
 async function send(control) {
     const isSelect = control.tagName === 'SELECT';
-    if (busy || (isSelect && (!state.enabled || control.value === ''))) return;
+    if (busy || control.disabled || (isSelect && control.value === '')) return;
 
     const action = control.dataset.action;
-    const value = !isSelect ? '' : action === 'Boost' ? control.value === '1' : Number(control.value);
+    if (action === 'BoostFor' && !boostMinutes.reportValidity()) return;
+    const value = action === 'BoostFor' ? Math.round(boostMinutes.valueAsNumber * 60)
+        : action === 'Boost' ? false : isSelect ? Number(control.value) : '';
     busy = true;
     error.textContent = '';
-    controls.forEach(element => { element.disabled = true; });
+    render();
     try {
         await requestAction(action, value);
     } catch (e) {
