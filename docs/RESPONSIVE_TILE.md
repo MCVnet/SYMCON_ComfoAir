@@ -30,7 +30,7 @@ werden nach einem abgeschlossenen oder fehlgeschlagenen Aufruf wieder freigegebe
 ```sh
 python3 tests/validate.py
 python3 tests/test_tile.py
-php -l ZehnderQ350/module.php
+php -l ZehnderComfoAir/module.php
 ```
 
 Der Browsertest benötigt Python 3 und Google Chrome/Chromium. Optional legt
@@ -53,5 +53,5 @@ HTML-SDK-Schnittstellen anhand der offiziellen Dokumentation abgeglichen:
 https://www.symcon.de/de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/html-sdk/
 
 Noch erforderlich: Abnahme in der tatsächlichen IP-Symcon-Visualisierung ab 7.1,
-Hardwaretest am Q350/Q450 und Kontrolle auf Safari/iOS. Der Chrome-Test simuliert
+Hardwaretest am Gerät und Kontrolle auf Safari/iOS. Der Chrome-Test simuliert
 die SDK-Brücke; er ersetzt keine Verbindung mit einem Lüftungsgerät.

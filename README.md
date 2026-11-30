@@ -1,20 +1,20 @@
-# Zehnder ComfoAir Q350/Q450 Native – Version 1.0.5
+# Zehnder ComfoAir – Version 1.0.5
 
-Ein natives IP-Symcon-Modul (SymBox/Windows/Linux) zur lokalen Kommunikation mit **Zehnder ComfoAir Q350/Q450** über die **ComfoConnect LAN C**. Keine Cloud, kein Docker, kein separater Python-Dienst.
+Ein IP-Symcon-Modul (SymBox/Windows/Linux) zur lokalen Kommunikation mit **Zehnder ComfoAir** über die **ComfoConnect LAN C**. Keine Cloud, kein Docker, kein separater Python-Dienst.
 
-> **Freigabestatus:** GitHub-Release-Kandidat 1.0.5. Die Sensordaten wurden auf einer Q350-Anlage im Projekt erfolgreich ausgelesen. Steuerbefehle und Q450-Kompatibilität sind noch nicht vollständig mit echter Hardware validiert. Der Release ist **kein nachgewiesen produktionsreifer Stable-Release**.
+> **Freigabestatus:** GitHub-Release-Kandidat 1.0.5. Die Sensordaten wurden auf einer ComfoAir-Anlage im Projekt erfolgreich ausgelesen. Steuerbefehle und die Kompatibilität mit weiteren Geräten der Q-Serie sind noch nicht vollständig mit echter Hardware validiert. Der Release ist **kein nachgewiesen produktionsreifer Stable-Release**.
 
 ## Voraussetzungen
 
 - IP-Symcon **7.1 oder neuer** (HTML-SDK für Kachel)
-- Zehnder ComfoAir Q350 oder Q450 mit ComfoConnect LAN C im lokalen Netzwerk
+- Zehnder ComfoAir der Q-Serie mit ComfoConnect LAN C im lokalen Netzwerk
 - Netzwerkzugriff auf das Gateway (TCP/UDP Port **56747**)
 - Ein öffentliches GitHub-Repository für die Installation per Modulverwaltung
 
 ## Installation in Symcon
 
 1. In **Kerninstanzen → Modules/Modulverwaltung** die Repository-URL `https://github.com/MCVnet/SYMCON_ComfoAir` hinzufügen beziehungsweise das vorhandene Modul aktualisieren.
-2. Unter **Instanz hinzufügen → Zehnder** `Zehnder ComfoAir Q350/Q450 Native` auswählen.
+2. Unter **Instanz hinzufügen → Zehnder** `Zehnder ComfoAir` auswählen.
 3. Gateway-IP eintragen und **Übernehmen** wählen. Ist die IP unbekannt, zuerst die LAN-Suche mit leerem Host starten und die angezeigte IP übernehmen. Standardport **56747** beibehalten, Gateway-Suche bei Bedarf wiederholen und danach Registrierung/Verbindung testen.
 4. Das Abfrageintervall konfigurieren (0 = aus; positiver Wert mind. 5 Sekunden). Das Intervall ist eine Timer-Auslösezeit, keine garantierte Messwertfrequenz: der zeitlich begrenzte TCP-Abruf kann länger dauern.
 5. Kachel im Visualisierungs-Editor platzieren, unter `Kachel-Design` Hell oder Dunkel und unter `Kachelansicht` Standard oder Mini wählen.

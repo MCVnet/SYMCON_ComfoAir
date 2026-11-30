@@ -10,8 +10,8 @@
 - [ ] Instanz-Neuanlage auf frischer SymBox prüfen
 - [ ] Upgrade einer bestehenden SymBox-Instanz von 1.0.4 prüfen
 - [ ] Sensor-Aktualisierung über längere Zeit bei 5/30/60 Sekunden prüfen
-- [ ] Schreibbefehle inkl. realer Zustandsrückmeldung Q350 prüfen
-- [ ] Q450 an echter Hardware prüfen
+- [ ] Schreibbefehle inkl. realer Zustandsrückmeldung am Gerät prüfen
+- [ ] Weitere Geräte der Q-Serie an echter Hardware prüfen
 - [ ] Lizenz- und Bildnutzungsrechte verbindlich klären
 - [ ] Abschlussprüfung im Symcon Module Store durchführen
 

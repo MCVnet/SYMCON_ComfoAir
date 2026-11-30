@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 · Build 107
+
+- Einheitlicher Modulname Zehnder ComfoAir in Symcon, Visualisierung und Dokumentation.
+
 ## 1.0.5 · Build 106
 
 - Symcon-Instanzmaske mit sichtbarem GitHub-Dokumentationslink, gegliederten Einstellungen, eigener Direktsteuerung und einer gemeinsamen Diagnoseleiste am Ende.
@@ -44,4 +48,4 @@
 - Dokumentation, Release-Checkliste und CI-Prüfungen ergänzt
 - Sensorabfrage und Kachelvisualisierung aus der zuletzt erstellten Beta 1.9 übernommen
 
-**Offen:** Reale Q450-Tests, Steuerbefehle und Langzeit-/Lasttests.
+**Offen:** Tests mit weiteren Geräten der Q-Serie, Steuerbefehle und Langzeit-/Lasttests.

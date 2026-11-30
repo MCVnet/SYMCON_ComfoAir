@@ -1,10 +1,10 @@
 {
   "id": "{79641508-9124-4013-81CA-38074D957138}",
-  "name": "ZehnderComfoAirQ350Native",
+  "name": "ZehnderComfoAir",
   "type": 3,
   "vendor": "Zehnder",
   "aliases": [
-    "Zehnder ComfoAir Q350/Q450 Native"
+    "Zehnder ComfoAir"
   ],
   "parentRequirements": [],
   "childRequirements": [],

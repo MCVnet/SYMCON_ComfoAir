@@ -8,7 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: PHP-Syntax prüfen
-        run: php -l ZehnderQ350/module.php
+        run: php -l ZehnderComfoAir/module.php
       - name: JSON und Kachelskripte prüfen
         run: |
           python3 - <<'PY'
@@ -17,7 +17,7 @@ jobs:
           import re
           import subprocess
 
-          root = pathlib.Path('ZehnderQ350')
+          root = pathlib.Path('ZehnderComfoAir')
           for path in (pathlib.Path('library.json'), root / 'module.json', root / 'form.json'):
               json.loads(path.read_text(encoding='utf-8'))
           for name in ('module.html', 'module-mini.html'):

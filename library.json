@@ -1,12 +1,12 @@
 {
   "id": "{0145AFE7-E6B2-4CF3-94A1-D4FADE63EDA7}",
   "author": "Matthias Vogel",
-  "name": "Zehnder ComfoAir Q350 Q450 Native",
+  "name": "Zehnder ComfoAir",
   "url": "https://github.com/MCVnet/SYMCON_ComfoAir",
   "compatibility": {
     "version": "7.1"
   },
   "version": "1.0.5",
-  "build": 106,
+  "build": 107,
   "date": 1795996800
 }

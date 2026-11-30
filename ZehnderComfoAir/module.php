@@ -1,5 +1,5 @@
 <?php
-class ZehnderComfoAirQ350Native extends IPSModule
+class ZehnderComfoAir extends IPSModule
 {
     private const TCP_IDLE_TIMEOUT = 1001;
 
@@ -48,15 +48,15 @@ class ZehnderComfoAirQ350Native extends IPSModule
             $this->RegisterVariableFloat('Sensor' . $id, $sensor[0], '', 10 + $id);
         }
         // Bedienvariablen (Sollwerte). Befehle werden nur nach erfolgreicher RMI-Antwort übernommen.
-        $this->registerControlProfile('ZehnderQ350450Native.Speed', ['Abwesend', 'Niedrig', 'Mittel', 'Hoch']);
-        $this->registerControlProfile('ZehnderQ350450Native.Mode', ['Automatik', 'Manuell']);
-        $this->registerControlProfile('ZehnderQ350450Native.Bypass', ['Automatik', 'Ein', 'Aus']);
-        $this->registerControlProfile('ZehnderQ350450Native.TemperatureProfile', ['Normal', 'Kühl', 'Warm']);
-        $this->RegisterVariableInteger('Speed', 'Lüftungsstufe (Anforderung)', 'ZehnderQ350450Native.Speed', 20);
-        $this->RegisterVariableInteger('Mode', 'Betriebsart (Anforderung)', 'ZehnderQ350450Native.Mode', 21);
+        $this->registerControlProfile('ZehnderComfoAir.Speed', ['Abwesend', 'Niedrig', 'Mittel', 'Hoch']);
+        $this->registerControlProfile('ZehnderComfoAir.Mode', ['Automatik', 'Manuell']);
+        $this->registerControlProfile('ZehnderComfoAir.Bypass', ['Automatik', 'Ein', 'Aus']);
+        $this->registerControlProfile('ZehnderComfoAir.TemperatureProfile', ['Normal', 'Kühl', 'Warm']);
+        $this->RegisterVariableInteger('Speed', 'Lüftungsstufe (Anforderung)', 'ZehnderComfoAir.Speed', 20);
+        $this->RegisterVariableInteger('Mode', 'Betriebsart (Anforderung)', 'ZehnderComfoAir.Mode', 21);
         $this->RegisterVariableBoolean('Boost', 'Boost (Anforderung)', '~Switch', 22);
-        $this->RegisterVariableInteger('Bypass', 'Bypass (Anforderung)', 'ZehnderQ350450Native.Bypass', 23);
-        $this->RegisterVariableInteger('TempProfile', 'Temperaturprofil (Anforderung)', 'ZehnderQ350450Native.TemperatureProfile', 24);
+        $this->RegisterVariableInteger('Bypass', 'Bypass (Anforderung)', 'ZehnderComfoAir.Bypass', 23);
+        $this->RegisterVariableInteger('TempProfile', 'Temperaturprofil (Anforderung)', 'ZehnderComfoAir.TemperatureProfile', 24);
         $this->RegisterVariableString('LastCommand', 'Letzter Steuerbefehl', '', 25);
         foreach (['Speed', 'Mode', 'Boost', 'Bypass', 'TempProfile'] as $ident) {
             $this->EnableAction($ident);
@@ -666,7 +666,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
         }
     }
 
-    // Native HTML-SDK device tile, kept separate from the polling / TCP implementation.
+    // HTML-SDK device tile, kept separate from the polling / TCP implementation.
     private function tileState(): array
     {
         $state = [
