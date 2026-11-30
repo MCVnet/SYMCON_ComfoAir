@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.0.5
+## 1.0.5 · Build 106
+
+- Symcon-Instanzmaske mit sichtbarem GitHub-Dokumentationslink, gegliederten Einstellungen, eigener Direktsteuerung und einer gemeinsamen Diagnoseleiste am Ende.
+
+## 1.0.5 · Build 105
 
 - Standard- und Mini-Kachel markieren fehlende, teilweise verfügbare und bei laufendem Polling veraltete Messwerte. Letzte Werte und bestehende Variablen-Idents bleiben erhalten.
 - Sensorabfrage, Verbindungstest, Statusrücklesung und Steuerbefehle teilen sich eine Sperre pro Instanz. Die Diagnose erfasst die Dauer jedes Sensorabrufs.

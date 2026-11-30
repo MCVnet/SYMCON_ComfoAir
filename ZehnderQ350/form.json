@@ -2,245 +2,297 @@
   "elements": [
     {
       "type": "Label",
-      "caption": "Zehnder ComfoAir Q350/Q450 Native – Konfiguration"
+      "caption": "GitHub-Dokumentation https://github.com/MCVnet/SYMCON_ComfoAir#readme",
+      "link": true
     },
     {
-      "type": "Select",
-      "name": "TileTheme",
-      "caption": "Kachel-Design",
-      "options": [
+      "type": "ExpansionPanel",
+      "caption": "ComfoConnect LAN C",
+      "expanded": true,
+      "items": [
         {
-          "caption": "Hell – weißer Hintergrund",
-          "value": "light"
+          "type": "ValidationTextBox",
+          "name": "Host",
+          "caption": "IP-Adresse ComfoConnect LAN C"
         },
         {
-          "caption": "Dunkel – anthrazit",
-          "value": "dark"
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "NumberSpinner",
+              "name": "Port",
+              "caption": "TCP-Port"
+            },
+            {
+              "type": "NumberSpinner",
+              "name": "PIN",
+              "caption": "Registrierungs-PIN"
+            }
+          ]
         }
       ]
     },
     {
-      "type": "Select",
-      "name": "TileLayout",
-      "caption": "Kachelansicht",
-      "options": [
+      "type": "ExpansionPanel",
+      "caption": "Sensorabfrage",
+      "expanded": true,
+      "items": [
         {
-          "caption": "Standard",
-          "value": "standard"
-        },
-        {
-          "caption": "Mini",
-          "value": "mini"
+          "type": "NumberSpinner",
+          "name": "Interval",
+          "caption": "Sensorabfrage alle N Sekunden (0 = Aus, Mindestwert 5 Sekunden)"
         }
       ]
     },
     {
-      "type": "ValidationTextBox",
-      "name": "Host",
-      "caption": "IP-Adresse ComfoConnect LAN C"
+      "type": "ExpansionPanel",
+      "caption": "Visualisierung",
+      "expanded": true,
+      "items": [
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "Select",
+              "name": "TileTheme",
+              "caption": "Kachel-Design",
+              "options": [
+                {
+                  "caption": "Hell – weißer Hintergrund",
+                  "value": "light"
+                },
+                {
+                  "caption": "Dunkel – anthrazit",
+                  "value": "dark"
+                }
+              ]
+            },
+            {
+              "type": "Select",
+              "name": "TileLayout",
+              "caption": "Kachelansicht",
+              "options": [
+                {
+                  "caption": "Standard",
+                  "value": "standard"
+                },
+                {
+                  "caption": "Mini",
+                  "value": "mini"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
-      "type": "NumberSpinner",
-      "name": "Port",
-      "caption": "TCP-Port"
-    },
-    {
-      "type": "NumberSpinner",
-      "name": "PIN",
-      "caption": "Registrierungs-PIN"
-    },
-    {
-      "type": "NumberSpinner",
-      "name": "Interval",
-      "caption": "Sensorabfrage alle N Sekunden (0 = Aus, Mindestwert 5 Sekunden)"
-    },
-    {
-      "type": "CheckBox",
-      "name": "EnableControl",
-      "caption": "Steuerbefehle freigeben"
-    },
-    {
-      "type": "NumberSpinner",
-      "name": "BoostSeconds",
-      "caption": "Boost-Dauer (Sekunden)"
-    },
-    {
-      "type": "NumberSpinner",
-      "name": "BypassSeconds",
-      "caption": "Bypass-Dauer (Sekunden)"
+      "type": "ExpansionPanel",
+      "caption": "Steuerungseinstellungen",
+      "expanded": true,
+      "items": [
+        {
+          "type": "CheckBox",
+          "name": "EnableControl",
+          "caption": "Steuerbefehle freigeben"
+        },
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "NumberSpinner",
+              "name": "BoostSeconds",
+              "caption": "Boost-Dauer (Sekunden)"
+            },
+            {
+              "type": "NumberSpinner",
+              "name": "BypassSeconds",
+              "caption": "Bypass-Dauer (Sekunden)"
+            }
+          ]
+        }
+      ]
     }
   ],
   "actions": [
     {
+      "type": "ExpansionPanel",
+      "caption": "Direktsteuerung",
+      "expanded": false,
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Steuerbefehle nach erfolgreicher Sensorprüfung freigeben und die Einstellungen übernehmen."
+        },
+        {
+          "type": "Label",
+          "caption": "Lüftungsstufe",
+          "bold": true
+        },
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "Button",
+              "caption": "Stufe 0",
+              "onClick": "ZQN_SetSpeed($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Stufe 1",
+              "onClick": "ZQN_SetSpeed($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Stufe 2",
+              "onClick": "ZQN_SetSpeed($id, 2); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Stufe 3",
+              "onClick": "ZQN_SetSpeed($id, 3); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "caption": "Betriebsart",
+          "bold": true
+        },
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "Button",
+              "caption": "Automatik",
+              "onClick": "ZQN_SetMode($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Manuell",
+              "onClick": "ZQN_SetMode($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "caption": "Boost",
+          "bold": true
+        },
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "Button",
+              "caption": "Boost EIN",
+              "onClick": "ZQN_SetBoost($id, true); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Boost AUS",
+              "onClick": "ZQN_SetBoost($id, false); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "caption": "Bypass",
+          "bold": true
+        },
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "Button",
+              "caption": "Bypass Auto",
+              "onClick": "ZQN_SetBypass($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Bypass EIN",
+              "onClick": "ZQN_SetBypass($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Bypass AUS",
+              "onClick": "ZQN_SetBypass($id, 2); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "caption": "Temperaturprofil",
+          "bold": true
+        },
+        {
+          "type": "RowLayout",
+          "items": [
+            {
+              "type": "Button",
+              "caption": "Normal",
+              "onClick": "ZQN_SetTemperatureProfile($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Kühl",
+              "onClick": "ZQN_SetTemperatureProfile($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            },
+            {
+              "type": "Button",
+              "caption": "Warm",
+              "onClick": "ZQN_SetTemperatureProfile($id, 2); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+              "link": false
+            }
+          ]
+        }
+      ]
+    },
+    {
       "type": "Label",
-      "caption": "Inbetriebnahme und Diagnose"
-    },
-    {
-      "type": "Button",
-      "caption": "Gateway im LAN suchen (UDP)",
-      "onClick": "ZQN_Discover($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id));",
-      "link": false
-    },
-    {
-      "type": "Button",
-      "caption": "Registrieren und Verbindung testen",
-      "onClick": "ZQN_TestConnection($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id));",
-      "link": false
-    },
-    {
-      "type": "Button",
-      "caption": "Sensoren jetzt lesen",
-      "onClick": "ZQN_ReadSensors($id, true); echo GetValue(IPS_GetObjectIDByIdent('SensorDiagnostics', $id));",
-      "link": false
-    },
-    {
-      "type": "Button",
-      "caption": "Betriebszustände auslesen",
-      "onClick": "ZQN_ReadControlStatus($id); echo GetValue(IPS_GetObjectIDByIdent('ControlObserved', $id));",
-      "link": false
-    },
-    {
-      "type": "Label",
-      "caption": "Direktsteuerung in der Instanz – bitte erst nach erfolgreicher Sensorprüfung und nur bei freigegebenem Schreibzugriff verwenden."
-    },
-    {
-      "type": "Label",
-      "caption": "Lüftungsstufe"
+      "caption": "Inbetriebnahme und Diagnose",
+      "bold": true
     },
     {
       "type": "RowLayout",
       "items": [
         {
           "type": "Button",
-          "caption": "Stufe 0",
-          "onClick": "ZQN_SetSpeed($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+          "caption": "Gateway suchen",
+          "onClick": "ZQN_Discover($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id));",
           "link": false
         },
         {
           "type": "Button",
-          "caption": "Stufe 1",
-          "onClick": "ZQN_SetSpeed($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+          "caption": "Verbindung testen",
+          "onClick": "ZQN_TestConnection($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id));",
           "link": false
         },
         {
           "type": "Button",
-          "caption": "Stufe 2",
-          "onClick": "ZQN_SetSpeed($id, 2); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+          "caption": "Sensoren lesen",
+          "onClick": "ZQN_ReadSensors($id, true); echo GetValue(IPS_GetObjectIDByIdent('SensorDiagnostics', $id));",
           "link": false
         },
         {
           "type": "Button",
-          "caption": "Stufe 3",
-          "onClick": "ZQN_SetSpeed($id, 3); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
+          "caption": "Zustand lesen",
+          "onClick": "ZQN_ReadControlStatus($id); echo GetValue(IPS_GetObjectIDByIdent('ControlObserved', $id));",
           "link": false
         }
       ]
-    },
-    {
-      "type": "Label",
-      "caption": "Betriebsart"
-    },
-    {
-      "type": "RowLayout",
-      "items": [
-        {
-          "type": "Button",
-          "caption": "Automatik",
-          "onClick": "ZQN_SetMode($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        },
-        {
-          "type": "Button",
-          "caption": "Manuell",
-          "onClick": "ZQN_SetMode($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        }
-      ]
-    },
-    {
-      "type": "Label",
-      "caption": "Boost"
-    },
-    {
-      "type": "RowLayout",
-      "items": [
-        {
-          "type": "Button",
-          "caption": "Boost EIN",
-          "onClick": "ZQN_SetBoost($id, true); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        },
-        {
-          "type": "Button",
-          "caption": "Boost AUS",
-          "onClick": "ZQN_SetBoost($id, false); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        }
-      ]
-    },
-    {
-      "type": "Label",
-      "caption": "Bypass"
-    },
-    {
-      "type": "RowLayout",
-      "items": [
-        {
-          "type": "Button",
-          "caption": "Bypass Auto",
-          "onClick": "ZQN_SetBypass($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        },
-        {
-          "type": "Button",
-          "caption": "Bypass EIN",
-          "onClick": "ZQN_SetBypass($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        },
-        {
-          "type": "Button",
-          "caption": "Bypass AUS",
-          "onClick": "ZQN_SetBypass($id, 2); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        }
-      ]
-    },
-    {
-      "type": "Label",
-      "caption": "Temperaturprofil"
-    },
-    {
-      "type": "RowLayout",
-      "items": [
-        {
-          "type": "Button",
-          "caption": "Normal",
-          "onClick": "ZQN_SetTemperatureProfile($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        },
-        {
-          "type": "Button",
-          "caption": "Kühl",
-          "onClick": "ZQN_SetTemperatureProfile($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        },
-        {
-          "type": "Button",
-          "caption": "Warm",
-          "onClick": "ZQN_SetTemperatureProfile($id, 2); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id));",
-          "link": false
-        }
-      ]
-    },
-    {
-      "type": "Button",
-      "caption": "Zustände nach Steuerung erneut auslesen",
-      "onClick": "ZQN_ReadControlStatus($id); echo GetValue(IPS_GetObjectIDByIdent('ControlObserved', $id));",
-      "link": false
-    },
-    {
-      "type": "Label",
-      "caption": "Tipp: Die gleichen Funktionen stehen zusätzlich als bedienbare Variablen in der Visualisierung zur Verfügung."
     }
   ]
 }
