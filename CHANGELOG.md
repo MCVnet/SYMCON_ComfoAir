@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 · Build 110
+
+- GitHub-Dokumentation steht in der Aktionsleiste direkt neben Zustand lesen.
+
 ## 1.0.5 · Build 109
 
 - Manuelle LAN-C-Aktionen warten bis zu 30 Sekunden auf die Verbindung und erhalten Vorrang vor neuen Timerabfragen.

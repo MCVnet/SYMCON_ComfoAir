@@ -262,41 +262,34 @@
     },
     {
       "type": "RowLayout",
-      "halign": "between",
       "items": [
         {
-          "type": "RowLayout",
-          "items": [
-            {
-              "type": "Button",
-              "caption": "Gateway suchen",
-              "onClick": "try { ZQN_Discover($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
-              "link": false
-            },
-            {
-              "type": "Button",
-              "caption": "Verbindung testen",
-              "onClick": "try { ZQN_TestConnection($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
-              "link": false
-            },
-            {
-              "type": "Button",
-              "caption": "Sensoren lesen",
-              "onClick": "try { ZQN_ReadSensorsNow($id); echo GetValue(IPS_GetObjectIDByIdent('SensorDiagnostics', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
-              "link": false
-            },
-            {
-              "type": "Button",
-              "caption": "Zustand lesen",
-              "onClick": "try { ZQN_ReadControlStatus($id); echo GetValue(IPS_GetObjectIDByIdent('ControlObserved', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
-              "link": false
-            }
-          ]
+          "type": "Button",
+          "caption": "Gateway suchen",
+          "onClick": "try { ZQN_Discover($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+          "link": false
+        },
+        {
+          "type": "Button",
+          "caption": "Verbindung testen",
+          "onClick": "try { ZQN_TestConnection($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+          "link": false
+        },
+        {
+          "type": "Button",
+          "caption": "Sensoren lesen",
+          "onClick": "try { ZQN_ReadSensorsNow($id); echo GetValue(IPS_GetObjectIDByIdent('SensorDiagnostics', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+          "link": false
+        },
+        {
+          "type": "Button",
+          "caption": "Zustand lesen",
+          "onClick": "try { ZQN_ReadControlStatus($id); echo GetValue(IPS_GetObjectIDByIdent('ControlObserved', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+          "link": false
         },
         {
           "type": "Button",
           "caption": "GitHub-Dokumentation ↗",
-          "width": "205px",
           "onClick": "echo 'https://github.com/MCVnet/SYMCON_ComfoAir#readme';",
           "link": true
         }
