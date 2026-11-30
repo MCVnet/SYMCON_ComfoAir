@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 · Build 109
+
+- Manuelle LAN-C-Aktionen warten bis zu 30 Sekunden auf die Verbindung und erhalten Vorrang vor neuen Timerabfragen.
+- Die Instanzmaske zeigt Fehler als verständliche Meldung. RMI-Bestätigungen ohne Nutzdaten enthalten kein leeres Antwortfeld.
+
 ## 1.0.5 · Build 108
 
 - GitHub-Dokumentation als eigener Button rechts in der unteren Aktionsleiste.

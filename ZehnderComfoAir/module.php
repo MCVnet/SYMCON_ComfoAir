@@ -226,9 +226,7 @@ class ZehnderComfoAir extends IPSModule
     public function TestConnection(): void
     {
         $lockName = $this->tcpLockName();
-        if (!IPS_SemaphoreEnter($lockName, 100)) {
-            throw new Exception('LAN-C-Zugriff läuft bereits. Bitte erneut versuchen.');
-        }
+        $this->enterTcpLock($lockName, true);
         try {
             $host = trim($this->ReadPropertyString('Host'));
             if (!filter_var($host, FILTER_VALIDATE_IP)) { throw new Exception('Bitte gültige LAN-IP-Adresse eintragen'); }
@@ -281,6 +279,29 @@ class ZehnderComfoAir extends IPSModule
         return 'ZehnderLanC_' . $this->InstanceID;
     }
 
+    private function enterTcpLock(string $lockName, bool $manual): bool
+    {
+        // While a manual action waits for the connection, timer runs skip the queue.
+        $queue = $lockName . '_Queue';
+        $waitMs = $manual ? 30000 : 0;
+        $startedAt = hrtime(true);
+        if (IPS_SemaphoreEnter($queue, $waitMs)) {
+            try {
+                $elapsedMs = (int) ((hrtime(true) - $startedAt) / 1000000);
+                if (IPS_SemaphoreEnter($lockName, max(0, $waitMs - $elapsedMs))) {
+                    return true;
+                }
+            } finally {
+                IPS_SemaphoreLeave($queue);
+            }
+        }
+
+        if ($manual) {
+            throw new RuntimeException('Die LAN-C-Verbindung ist noch belegt. Bitte die Aktion erneut starten.');
+        }
+        return false;
+    }
+
     // Einmalige, read-only Abfrage. Die LAN C gibt PDO-Werte nur innerhalb einer Sitzung aus.
     public function ReadSensors(): void
     {
@@ -294,14 +315,9 @@ class ZehnderComfoAir extends IPSModule
 
     private function readSensorValues(bool $manual): void
     {
-        // Prevent overlapping TCP sessions when the requested polling interval
-        // is shorter than the duration of a sensor transaction.
         $lockName = $this->tcpLockName();
-        if (!IPS_SemaphoreEnter($lockName, 100)) {
-            if ($manual) {
-                throw new Exception('LAN-C-Zugriff läuft bereits. Bitte erneut versuchen.');
-            }
-            $this->SendDebug('SensorTimer', 'Previous sensor read is still running; this tick is skipped.', 0);
+        if (!$this->enterTcpLock($lockName, $manual)) {
+            $this->SendDebug('SensorTimer', 'LAN-C-Zugriff belegt; Timerlauf übersprungen.', 0);
             return;
         }
         $socket = false;
@@ -491,9 +507,7 @@ class ZehnderComfoAir extends IPSModule
             throw new Exception('Schreibzugriff in der Instanzkonfiguration nicht freigegeben');
         }
         $lockName = $this->tcpLockName();
-        if (!IPS_SemaphoreEnter($lockName, 100)) {
-            throw new Exception('LAN-C-Zugriff läuft bereits. Bitte erneut versuchen.');
-        }
+        $this->enterTcpLock($lockName, true);
         $socket = false;
         $started = false;
         $node = 0;
@@ -537,7 +551,7 @@ class ZehnderComfoAir extends IPSModule
             if ($node < 1 || $node > 63) { throw new Exception('Kein ComfoAir-Q-Knoten gefunden; Steuerbefehl nicht gesendet'); }
             $this->WriteAttributeInteger('NodeID', $node);
             $this->SetValue('NodeInfo', 'ComfoAir Q, Node-ID ' . $node);
-            $reports=[];
+            $reports = [];
             foreach ($commands as $index => $command) {
                 $ref = 1100 + $index;
                 $payload = $this->fieldInt(1, $node) . $this->fieldBytes(2, $command);
@@ -551,13 +565,15 @@ class ZehnderComfoAir extends IPSModule
                     if (($op[2] ?? 0) !== 0) { throw new Exception('Gateway-Fehler ' . $op[2]); }
                     $f = $this->parse($msg);
                     if (($f[1] ?? 0) !== 0) { throw new Exception('ComfoNet-RMI-Fehler ' . $f[1]); }
-                    $reports[] = strtoupper(bin2hex($f[2] ?? ''));
+                    if (($f[2] ?? '') !== '') {
+                        $reports[] = strtoupper(bin2hex($f[2]));
+                    }
                     $found = true;
                     break;
                 }
                 if (!$found) { throw new Exception('Keine Bestätigung für Steuertelegramm ' . ($index + 1)); }
             }
-            $this->SetValue('ControlStatus', date('Y-m-d H:i:s') . ': ' . $label . ' bestätigt (RMI), Antworten: ' . implode(', ', $reports) . '. Betriebszustand noch nicht rückgelesen.');
+            $this->SetValue('ControlStatus', date('Y-m-d H:i:s') . ': ' . $label . ' bestätigt (RMI).' . ($reports ? ' Antwortdaten: ' . implode(', ', $reports) . '.' : '') . ' Betriebszustand noch nicht rückgelesen.');
         } catch (Throwable $e) {
             $this->SetValue('ControlStatus', date('Y-m-d H:i:s') . ': ' . $label . ' FEHLER: ' . $e->getMessage());
             $this->SendDebug('Steuerung', $e->getMessage(), 0);
@@ -614,9 +630,7 @@ class ZehnderComfoAir extends IPSModule
         // Separater Befehl: status gelesen über RMI GETTIMERENTRY (0x83)
         // Die Steuerung bleibt dabei unverändert.
         $lockName = $this->tcpLockName();
-        if (!IPS_SemaphoreEnter($lockName, 100)) {
-            throw new Exception('LAN-C-Zugriff läuft bereits. Bitte erneut versuchen.');
-        }
+        $this->enterTcpLock($lockName, true);
         $socket = false; $started = false;
         try {
             $host = trim($this->ReadPropertyString('Host'));
