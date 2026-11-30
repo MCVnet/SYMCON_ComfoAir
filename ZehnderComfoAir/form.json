@@ -158,25 +158,25 @@
             {
               "type": "Button",
               "caption": "Stufe 0",
-              "onClick": "try { ZQN_SetSpeed($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetSpeed($id, 0); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             },
             {
               "type": "Button",
               "caption": "Stufe 1",
-              "onClick": "try { ZQN_SetSpeed($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetSpeed($id, 1); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             },
             {
               "type": "Button",
               "caption": "Stufe 2",
-              "onClick": "try { ZQN_SetSpeed($id, 2); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetSpeed($id, 2); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             },
             {
               "type": "Button",
               "caption": "Stufe 3",
-              "onClick": "try { ZQN_SetSpeed($id, 3); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetSpeed($id, 3); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             }
           ]
@@ -192,13 +192,13 @@
             {
               "type": "Button",
               "caption": "Automatik",
-              "onClick": "try { ZQN_SetMode($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetMode($id, 0); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             },
             {
               "type": "Button",
               "caption": "Manuell",
-              "onClick": "try { ZQN_SetMode($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetMode($id, 1); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             }
           ]
@@ -214,13 +214,13 @@
             {
               "type": "Button",
               "caption": "Boost EIN",
-              "onClick": "try { ZQN_SetBoost($id, true); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetBoost($id, true); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             },
             {
               "type": "Button",
               "caption": "Boost AUS",
-              "onClick": "try { ZQN_SetBoost($id, false); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetBoost($id, false); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             }
           ]
@@ -236,19 +236,19 @@
             {
               "type": "Button",
               "caption": "Bypass Auto",
-              "onClick": "try { ZQN_SetBypass($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetBypass($id, 0); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             },
             {
               "type": "Button",
               "caption": "Bypass EIN",
-              "onClick": "try { ZQN_SetBypass($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetBypass($id, 1); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             },
             {
               "type": "Button",
               "caption": "Bypass AUS",
-              "onClick": "try { ZQN_SetBypass($id, 2); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetBypass($id, 2); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             }
           ]
@@ -264,19 +264,19 @@
             {
               "type": "Button",
               "caption": "Normal",
-              "onClick": "try { ZQN_SetTemperatureProfile($id, 0); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetTemperatureProfile($id, 0); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             },
             {
               "type": "Button",
               "caption": "Kühl",
-              "onClick": "try { ZQN_SetTemperatureProfile($id, 1); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetTemperatureProfile($id, 1); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             },
             {
               "type": "Button",
               "caption": "Warm",
-              "onClick": "try { ZQN_SetTemperatureProfile($id, 2); echo GetValue(IPS_GetObjectIDByIdent('ControlStatus', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+              "onClick": "try { ZQN_SetTemperatureProfile($id, 2); echo GetValue(ZQN_GetVariableID($id, 'ControlStatus')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
               "link": false
             }
           ]
@@ -294,25 +294,25 @@
         {
           "type": "Button",
           "caption": "Gateway suchen",
-          "onClick": "try { ZQN_Discover($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+          "onClick": "try { ZQN_Discover($id); echo GetValue(ZQN_GetVariableID($id, 'State')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
           "link": false
         },
         {
           "type": "Button",
           "caption": "Verbindung testen",
-          "onClick": "try { ZQN_TestConnection($id); echo GetValue(IPS_GetObjectIDByIdent('State', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+          "onClick": "try { ZQN_TestConnection($id); echo GetValue(ZQN_GetVariableID($id, 'State')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
           "link": false
         },
         {
           "type": "Button",
           "caption": "Sensoren lesen",
-          "onClick": "try { ZQN_ReadSensorsNow($id); echo GetValue(IPS_GetObjectIDByIdent('SensorDiagnostics', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+          "onClick": "try { ZQN_ReadSensorsNow($id); echo GetValue(ZQN_GetVariableID($id, 'SensorDiagnostics')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
           "link": false
         },
         {
           "type": "Button",
           "caption": "Zustand lesen",
-          "onClick": "try { ZQN_ReadControlStatus($id); echo GetValue(IPS_GetObjectIDByIdent('ControlObserved', $id)); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
+          "onClick": "try { ZQN_ReadControlStatus($id); echo GetValue(ZQN_GetVariableID($id, 'ControlObserved')); } catch (Throwable $e) { echo 'Aktion nicht ausgeführt: ' . $e->getMessage(); }",
           "link": false
         },
         {

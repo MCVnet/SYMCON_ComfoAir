@@ -18,6 +18,7 @@ class ZehnderComfoAir extends IPSModule
     public function Create()
     {
         parent::Create();
+        $this->restoreVariablesForRegistration();
         $this->SetVisualizationType(1); // HTML SDK, Symcon >= 7.1
         $this->RegisterPropertyString('Host', '');
         $this->RegisterPropertyInteger('Port', 56747);
@@ -75,7 +76,7 @@ class ZehnderComfoAir extends IPSModule
     {
         parent::ApplyChanges();
         $this->organizeVariables();
-        $this->SetValue('BoostRemaining', max(0, $this->ReadAttributeInteger('BoostEndsAt') - time()));
+        $this->writeVariable('BoostRemaining', max(0, $this->ReadAttributeInteger('BoostEndsAt') - time()));
         if ($this->ReadAttributeString('ClientUUID') === '') {
             $this->WriteAttributeString('ClientUUID', bin2hex(random_bytes(16)));
         }
@@ -91,34 +92,88 @@ class ZehnderComfoAir extends IPSModule
         $this->sendTileUpdate();
     }
 
-    private function organizeVariables(): void
+    private function variableGroups(): array
     {
-        $groups = [
+        return [
             'Measurements' => ['Messwerte', array_map(static function ($id) { return 'Sensor' . $id; }, array_keys(self::SENSORS))],
             'Controls' => ['Steuerung', ['Speed', 'Mode', 'Boost', 'BoostDuration', 'BoostRemaining', 'Bypass', 'TempProfile']],
             'Diagnostics' => ['Diagnose', ['State', 'Bridge', 'NodeInfo', 'LastResponse', 'SensorUpdated', 'SensorAvailability', 'SensorDiagnostics', 'ProtocolDiagnostics', 'RawSensorData', 'RawSensorSummary', 'ControlStatus', 'ControlObserved', 'LastCommand']]
         ];
-        foreach ($groups as $ident => [$label, $variables]) {
+    }
+
+    private function restoreVariablesForRegistration(): void
+    {
+        // The SDK registers status variables directly beneath the instance.
+        foreach ($this->variableGroups() as $ident => [, $variables]) {
             $category = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
-            if ($category === false) {
+            if (!$category || !IPS_CategoryExists($category)) {
+                continue;
+            }
+            foreach ($variables as $variable) {
+                $id = @IPS_GetObjectIDByIdent($variable, $category);
+                if ($id && IPS_VariableExists($id) && !@IPS_GetObjectIDByIdent($variable, $this->InstanceID)) {
+                    IPS_SetParent($id, $this->InstanceID);
+                }
+            }
+        }
+    }
+
+    private function organizeVariables(): void
+    {
+        foreach ($this->variableGroups() as $ident => [$label, $variables]) {
+            $category = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+            if (!$category) {
                 $category = IPS_CreateCategory();
                 IPS_SetParent($category, $this->InstanceID);
                 IPS_SetIdent($category, $ident);
                 IPS_SetName($category, $label);
             }
-            foreach ($variables as $position => $variable) {
-                $target = $this->GetIDForIdent($variable);
-                $link = @IPS_GetObjectIDByIdent($variable, $category);
-                if ($link === false) {
-                    $link = IPS_CreateLink();
-                    IPS_SetParent($link, $category);
-                    IPS_SetIdent($link, $variable);
-                    IPS_SetName($link, IPS_GetName($target));
-                    IPS_SetPosition($link, $position);
+            if (!IPS_CategoryExists($category)) {
+                throw new RuntimeException('Objekt für Kategorie ' . $label . ' ist bereits belegt.');
+            }
+            foreach ($variables as $variable) {
+                $id = @IPS_GetObjectIDByIdent($variable, $this->InstanceID);
+                if (!$id || !IPS_VariableExists($id)) {
+                    continue;
                 }
-                IPS_SetLinkTargetID($link, $target);
+                $existing = @IPS_GetObjectIDByIdent($variable, $category);
+                if ($existing && IPS_LinkExists($existing) && IPS_GetLink($existing)['TargetID'] === $id) {
+                    IPS_DeleteLink($existing);
+                    $existing = false;
+                }
+                if ($existing) {
+                    throw new RuntimeException('Variablen-Ident in ' . $label . ' ist bereits belegt: ' . $variable);
+                }
+                IPS_SetParent($id, $category);
             }
         }
+    }
+
+    public function GetVariableID(string $ident): int
+    {
+        foreach ($this->variableGroups() as $categoryIdent => [, $variables]) {
+            if (!in_array($ident, $variables, true)) {
+                continue;
+            }
+            $category = @IPS_GetObjectIDByIdent($categoryIdent, $this->InstanceID);
+            if ($category && IPS_CategoryExists($category)) {
+                $id = @IPS_GetObjectIDByIdent($ident, $category);
+                if ($id && IPS_VariableExists($id)) {
+                    return $id;
+                }
+            }
+            $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+            if ($id && IPS_VariableExists($id)) {
+                return $id;
+            }
+            break;
+        }
+        throw new InvalidArgumentException('Unbekannte Modulvariable: ' . $ident);
+    }
+
+    private function writeVariable(string $ident, $value): void
+    {
+        SetValue($this->GetVariableID($ident), $value);
     }
 
     private function registerControlProfile(string $name, array $labels): void
@@ -224,11 +279,11 @@ class ZehnderComfoAir extends IPSModule
             if (!isset($inner[2]) || strlen($inner[2]) !== 16) { throw new Exception('Gateway-UUID fehlt'); }
             $uuid = bin2hex($inner[2]);
             $this->WriteAttributeString('BridgeUUID', $uuid);
-            $this->SetValue('Bridge', $uuid);
+            $this->writeVariable('Bridge', $uuid);
             $address = explode(':', $sender, 2)[0];
-            $this->SetValue('State', 'Gateway gefunden: ' . $address . ($host === '' ? ' – IP als Host eintragen und übernehmen' : ''));
+            $this->writeVariable('State', 'Gateway gefunden: ' . $address . ($host === '' ? ' – IP als Host eintragen und übernehmen' : ''));
         } catch (Throwable $e) {
-            $this->SetValue('State', 'Discovery fehlgeschlagen: ' . $e->getMessage());
+            $this->writeVariable('State', 'Discovery fehlgeschlagen: ' . $e->getMessage());
         }
     }
 
@@ -309,12 +364,12 @@ class ZehnderComfoAir extends IPSModule
                     }
                 }
                 if (!$found) { throw new Exception('Keine Sitzungsbestätigung'); }
-                $this->SetValue('State', 'Registrierung und Sitzungsaufbau erfolgreich (Testverbindung wieder geschlossen)');
-                $this->SetValue('LastResponse', 'StartSessionConfirmType: OK');
+                $this->writeVariable('State', 'Registrierung und Sitzungsaufbau erfolgreich (Testverbindung wieder geschlossen)');
+                $this->writeVariable('LastResponse', 'StartSessionConfirmType: OK');
                 $this->sendPacket($socket, $client, $bridge, 4, 3, '');
             } finally { fclose($socket); }
         } catch (Throwable $e) {
-            $this->SetValue('State', 'Verbindungstest fehlgeschlagen: ' . $e->getMessage());
+            $this->writeVariable('State', 'Verbindungstest fehlgeschlagen: ' . $e->getMessage());
             $this->SendDebug('Connection error', $e->getMessage(), 0);
         } finally {
             IPS_SemaphoreLeave($lockName);
@@ -468,36 +523,36 @@ class ZehnderComfoAir extends IPSModule
                 }
             }
             $zeroCount = count(array_filter($received, static function ($v) { return $v == 0; }));
-            $this->SetValue('RawSensorData', $rawMessages ? implode("\n", $rawMessages) : 'Keine Rohdaten empfangen');
-            $this->SetValue('RawSensorSummary', count($notificationsPerSensor) . ' Sensor-IDs mit Telegrammen, ' . array_sum($notificationsPerSensor) . ' Nachrichten insgesamt; ' . count($initialZeros) . ' initiale Nullmeldungen verworfen; ' . count($received) . ' Werte nach Filter; davon ' . $zeroCount . ' Nullwerte.');
+            $this->writeVariable('RawSensorData', $rawMessages ? implode("\n", $rawMessages) : 'Keine Rohdaten empfangen');
+            $this->writeVariable('RawSensorSummary', count($notificationsPerSensor) . ' Sensor-IDs mit Telegrammen, ' . array_sum($notificationsPerSensor) . ' Nachrichten insgesamt; ' . count($initialZeros) . ' initiale Nullmeldungen verworfen; ' . count($received) . ' Werte nach Filter; davon ' . $zeroCount . ' Nullwerte.');
             $summary = count($received) . '/' . count(self::SENSORS) . ' Sensorwerte empfangen; '
                 . count($acknowledged) . ' Abonnements bestätigt';
             if ($errors) { $summary .= '; Fehler: ' . implode(', ', $errors); }
             if ($initialZeros) { $summary .= '; initiale Nullmeldungen: ' . implode(', ', array_keys($initialZeros)); }
             if (count($received) < count(self::SENSORS)) { $summary .= '; fehlende aktualisierte Sensoren: ' . implode(', ', array_diff(array_keys(self::SENSORS), array_keys($received))); }
             foreach ($received as $pdid => $value) {
-                $this->SetValue('Sensor' . $pdid, $value);
+                $this->writeVariable('Sensor' . $pdid, $value);
             }
-            $this->SetValue('SensorDiagnostics', $summary);
-            $this->SetValue('SensorAvailability', $received ? implode(', ', array_map('strval', array_keys($received))) : 'Keine Sensormeldung empfangen – angezeigte 0-Werte sind keine Messwerte');
+            $this->writeVariable('SensorDiagnostics', $summary);
+            $this->writeVariable('SensorAvailability', $received ? implode(', ', array_map('strval', array_keys($received))) : 'Keine Sensormeldung empfangen – angezeigte 0-Werte sind keine Messwerte');
             $typeDescriptions = [];
             foreach ($packetTypes as $packetType => $count) { $typeDescriptions[] = $packetType . ':' . $count; }
             $protoSummary = 'Antworttypen (Typ:Anzahl): ' . ($typeDescriptions ? implode(', ', $typeDescriptions) : 'keine') . '; Bestätigte PDIDs: ' . ($acknowledged ? implode(', ', array_keys($acknowledged)) : 'keine') . '; Benachrichtigungen pro PDID: ' . json_encode($notificationsPerSensor);
             if ($unmatched) { $protoSummary .= '; Unerwartet: ' . implode(', ', array_slice($unmatched, 0, 8)); }
-            $this->SetValue('ProtocolDiagnostics', $protoSummary);
+            $this->writeVariable('ProtocolDiagnostics', $protoSummary);
             $this->SendDebug('RPDO-Diagnose', $protoSummary, 0);
             if ($received) {
-                $this->SetValue('SensorUpdated', date('Y-m-d H:i:s'));
+                $this->writeVariable('SensorUpdated', date('Y-m-d H:i:s'));
             }
-            $this->SetValue('State', $received ? 'Sensorabfrage abgeschlossen: ' . $summary : 'Sensorabfrage ohne Messwerte: ' . $summary);
+            $this->writeVariable('State', $received ? 'Sensorabfrage abgeschlossen: ' . $summary : 'Sensorabfrage ohne Messwerte: ' . $summary);
             $this->SendDebug('Sensor response', json_encode($received), 0);
         } catch (Throwable $e) {
-            $this->SetValue('State', 'Sensorabfrage fehlgeschlagen: ' . $e->getMessage());
-            $this->SetValue('SensorDiagnostics', 'Sensorabfrage fehlgeschlagen: ' . $e->getMessage());
-            $this->SetValue('SensorAvailability', 'Keine gültigen aktuellen Messwerte bestätigt');
-            $this->SetValue('ProtocolDiagnostics', 'Ausnahme: ' . $e->getMessage());
-            $this->SetValue('RawSensorData', 'Fehler beim Abruf: ' . $e->getMessage());
-            $this->SetValue('RawSensorSummary', 'Keine neue Rohdatenauswertung');
+            $this->writeVariable('State', 'Sensorabfrage fehlgeschlagen: ' . $e->getMessage());
+            $this->writeVariable('SensorDiagnostics', 'Sensorabfrage fehlgeschlagen: ' . $e->getMessage());
+            $this->writeVariable('SensorAvailability', 'Keine gültigen aktuellen Messwerte bestätigt');
+            $this->writeVariable('ProtocolDiagnostics', 'Ausnahme: ' . $e->getMessage());
+            $this->writeVariable('RawSensorData', 'Fehler beim Abruf: ' . $e->getMessage());
+            $this->writeVariable('RawSensorSummary', 'Keine neue Rohdatenauswertung');
             $this->SendDebug('Sensor error', $e->getMessage(), 0);
         } finally {
             if (is_resource($socket)) {
@@ -605,7 +660,7 @@ class ZehnderComfoAir extends IPSModule
             }
             if ($node < 1 || $node > 63) { throw new Exception('Kein ComfoAir-Q-Knoten gefunden; Steuerbefehl nicht gesendet'); }
             $this->WriteAttributeInteger('NodeID', $node);
-            $this->SetValue('NodeInfo', 'ComfoAir Q, Node-ID ' . $node);
+            $this->writeVariable('NodeInfo', 'ComfoAir Q, Node-ID ' . $node);
             $reports = [];
             foreach ($commands as $index => $command) {
                 $ref = 1100 + $index;
@@ -632,22 +687,22 @@ class ZehnderComfoAir extends IPSModule
             $status = $timestamp . ': ' . $label . ' bestätigt (RMI).'
                 . ($reports ? ' Antwortdaten: ' . implode(', ', $reports) . '.' : '')
                 . ' Betriebszustand noch nicht rückgelesen.';
-            $this->SetValue('ControlStatus', $status);
-            $this->SetValue('LastCommand', $timestamp . ' | ' . $ident . ' = ' . (int) $value . ' | ' . $status);
+            $this->writeVariable('ControlStatus', $status);
+            $this->writeVariable('LastCommand', $timestamp . ' | ' . $ident . ' = ' . (int) $value . ' | ' . $status);
             // The acknowledged request is reflected in every entry point.
             if ($ident === 'Boost') {
                 $this->WriteAttributeInteger('BoostEndsAt', $value ? time() + $boostSeconds : 0);
-                $this->SetValue('BoostDuration', $value ? $boostSeconds : 0);
-                $this->SetValue('BoostRemaining', $value ? $boostSeconds : 0);
+                $this->writeVariable('BoostDuration', $value ? $boostSeconds : 0);
+                $this->writeVariable('BoostRemaining', $value ? $boostSeconds : 0);
                 $this->SetTimerInterval('BoostExpiry', $value ? 1000 : 0);
                 if (!$value) {
-                    $this->SetValue('Speed', 1);
+                    $this->writeVariable('Speed', 1);
                 }
             }
-            $this->SetValue($ident, $value);
+            $this->writeVariable($ident, $value);
         } catch (Throwable $e) {
-            $this->SetValue('ControlStatus', date('Y-m-d H:i:s') . ': ' . $label . ' FEHLER: ' . $e->getMessage());
-            $this->SetValue('LastCommand', date('Y-m-d H:i:s') . ' | FEHLER ' . $ident . ': ' . $e->getMessage());
+            $this->writeVariable('ControlStatus', date('Y-m-d H:i:s') . ': ' . $label . ' FEHLER: ' . $e->getMessage());
+            $this->writeVariable('LastCommand', date('Y-m-d H:i:s') . ' | FEHLER ' . $ident . ': ' . $e->getMessage());
             if ($expiredAt !== 0) {
                 $this->SetTimerInterval('BoostExpiry', 5000);
             }
@@ -707,8 +762,8 @@ class ZehnderComfoAir extends IPSModule
     {
         $deadline = $this->ReadAttributeInteger('BoostEndsAt');
         $remaining = max(0, $deadline - time());
-        if ($remaining !== $this->GetValue('BoostRemaining')) {
-            $this->SetValue('BoostRemaining', $remaining);
+        if ($remaining !== GetValue($this->GetVariableID('BoostRemaining'))) {
+            $this->writeVariable('BoostRemaining', $remaining);
         }
         if ($deadline === 0 || $remaining > 0 || !$this->ReadPropertyBoolean('EnableControl')) {
             return;
@@ -788,9 +843,9 @@ class ZehnderComfoAir extends IPSModule
                 if(!$done){throw new Exception($label.' ohne Antwort');}
                 $ref++;
             }
-            $this->SetValue('ControlObserved',date('Y-m-d H:i:s')." | ".implode(' | ',$observed));
+            $this->writeVariable('ControlObserved',date('Y-m-d H:i:s')." | ".implode(' | ',$observed));
         } catch(Throwable $e) {
-            $this->SetValue('ControlObserved','Rücklesefehler: '.$e->getMessage());
+            $this->writeVariable('ControlObserved','Rücklesefehler: '.$e->getMessage());
             $this->SendDebug('Rücklesen',$e->getMessage(),0);
         } finally {
             if(is_resource($socket)){if($started){try{$this->sendPacket($socket,$client,$bridge,4,2200);}catch(Throwable $ignored){}}fclose($socket);}
@@ -820,18 +875,18 @@ class ZehnderComfoAir extends IPSModule
             'command' => '',
             'observed' => ''
         ];
-        $availability = $this->GetValue('SensorAvailability');
+        $availability = GetValue($this->GetVariableID('SensorAvailability'));
         $available = explode(', ', $availability);
         foreach (self::SENSORS as $pdid => $_) {
-            $id = @$this->GetIDForIdent('Sensor' . $pdid);
+            $id = $this->GetVariableID('Sensor' . $pdid);
             $state['values'][(string)$pdid] = $id && in_array((string) $pdid, $available, true) ? GetValue($id) : null;
         }
         foreach (['Speed', 'Mode', 'Boost', 'Bypass', 'TempProfile'] as $ident) {
-            $id = @$this->GetIDForIdent($ident);
+            $id = $this->GetVariableID($ident);
             $state['requests'][$ident] = $id ? GetValue($id) : null;
         }
         foreach (['SensorUpdated' => 'updated', 'State' => 'connection', 'SensorDiagnostics' => 'diagnostics', 'LastCommand' => 'command', 'ControlObserved' => 'observed'] as $ident => $key) {
-            $id = @$this->GetIDForIdent($ident);
+            $id = $this->GetVariableID($ident);
             if ($id) { $state[$key] = (string)GetValue($id); }
         }
         $count = count(array_filter($state['values'], static function ($value) { return $value !== null; }));
