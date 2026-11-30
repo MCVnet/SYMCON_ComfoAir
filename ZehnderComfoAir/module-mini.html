@@ -41,7 +41,7 @@ details[open] summary::after { content: "⌃"; }
 .more dd { margin: 0; }
 .controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); }
 .controls label { display: grid; min-width: 0; gap: 3px; }
-.controls label:last-child { grid-column: 1 / -1; }
+.temperature-profile, .boost-control { grid-column: 1 / -1; }
 select, button { min-width: 0; min-height: 44px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: inherit; }
 select { width: 100%; font: 16px system-ui, sans-serif; }
 button { font: inherit; cursor: pointer; overflow-wrap: anywhere; }
@@ -52,7 +52,11 @@ select:disabled, button:disabled { opacity: .55; cursor: default; }
 #error:empty { display: none; }
 @media (max-width: 210px) { .controls, .toolbar { grid-template-columns: minmax(0,1fr); } }
 .tile-title { min-width: 0; overflow-wrap: anywhere; }
-.boost-duration { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.boost-control { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.controls .boost-duration { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.boost-control .toolbar { margin: 0; }
+.boost-control [data-action='BoostFor']:enabled { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+#boost-remaining { color: var(--accent); font-variant-numeric: tabular-nums; }
 .boost-duration input { box-sizing: border-box; width: 5em; max-width: 100%; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 3px; }
 </style>
 </head>
@@ -96,13 +100,13 @@ select:disabled, button:disabled { opacity: .55; cursor: default; }
       <label><span class="secondary">Bypass</span>
         <select data-action="Bypass"><option value="" disabled>—</option><option value="0">Auto</option><option value="1">Ein</option><option value="2">Aus</option></select>
       </label>
-      <label><span class="secondary">Temperaturprofil</span>
+      <label class="temperature-profile"><span class="secondary">Temperaturprofil</span>
         <select data-action="TempProfile"><option value="" disabled>—</option><option value="0">Normal</option><option value="1">Kühl</option><option value="2">Warm</option></select>
       </label>
     </div>
     <div class="toolbar">
-      <button type="button" data-action="TileRefresh">Messwerte lesen</button>
-      <button type="button" data-action="TileReadStatus">Betriebszustände lesen</button>
+      <button type="button" data-action="TileRefresh">Werte lesen</button>
+      <button type="button" data-action="TileReadStatus">Zustand lesen</button>
     </div>
     <div id="error" role="alert"></div>
   </details>

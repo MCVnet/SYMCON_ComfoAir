@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 · Build 116
+
+- Steuerung in beiden Kacheln standardmäßig eingeklappt, Boost-Bedienung in der Mini-Kachel neu angeordnet.
+- Aktionsvariable für die Boost-Laufzeit und separate Restzeitvariable. Unterkategorien mit Links auf bestehende Symcon-Variablen.
+
 ## 1.0.5 · Build 115
 
 - Beide Kacheln zählen die Boost-Restzeit herunter. Beim Ablauf oder manuellen Ausschalten fordert Symcon Lüftungsstufe 1 an.

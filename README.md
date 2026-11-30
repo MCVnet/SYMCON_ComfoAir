@@ -30,6 +30,8 @@ Unter **Visualisierung → Kachelüberschrift** kannst du den Symcon-Titel verwe
 
 In der Kachel unter **Steuerung → Boost** stellst du die Laufzeit in Minuten ein und wählst **Starten**. Der LAN C beendet den Boost nach Ablauf des Timers. Beide Kacheln zeigen die verbleibende Zeit für über das Modul gestartete Boosts. **Aus** bricht den Boost vorzeitig ab. Bei manuellem Abbruch oder Ablauf fordert Symcon Lüftungsstufe 1 an. Bei einem Verbindungsfehler beim Ablauf versucht Symcon die Umschaltung erneut, solange die Steuerung freigegeben ist. Die Instanzeinstellung **Boost-Dauer** liefert den Vorgabewert und gilt weiterhin für die Instanzbuttons und die Symcon-Variable.
 
+Die Kachelsteuerung startet eingeklappt. Unter der Instanz stehen die Kategorien **Messwerte**, **Steuerung** und **Diagnose** mit Links auf die Originalvariablen. Die IDs der Originalvariablen bleiben erhalten. Über die Aktion der Variable **Boost-Laufzeit starten** (`BoostDuration`) startet ein Wert von 60 bis 86400 Sekunden den Boost, `0` beendet ihn. **Boost-Restzeit** (`BoostRemaining`) zeigt die verbleibenden Sekunden.
+
 ## Funktionen
 
 - Temperaturen Außen-/Zu-/Ab-/Fortluft

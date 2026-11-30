@@ -62,6 +62,9 @@ class ZehnderComfoAir extends IPSModule
         $this->RegisterVariableBoolean('Boost', 'Boost (Anforderung)', '~Switch', 22);
         $this->RegisterVariableInteger('Bypass', 'Bypass (Anforderung)', 'ZehnderComfoAir.Bypass', 23);
         $this->RegisterVariableInteger('TempProfile', 'Temperaturprofil (Anforderung)', 'ZehnderComfoAir.TemperatureProfile', 24);
+        $this->RegisterVariableInteger('BoostDuration', 'Boost-Laufzeit starten (s, 0 = Aus)', '', 26);
+        $this->RegisterVariableInteger('BoostRemaining', 'Boost-Restzeit (s)', '', 27);
+        $this->EnableAction('BoostDuration');
         $this->RegisterVariableString('LastCommand', 'Letzter Steuerbefehl', '', 25);
         foreach (['Speed', 'Mode', 'Boost', 'Bypass', 'TempProfile'] as $ident) {
             $this->EnableAction($ident);
@@ -71,6 +74,8 @@ class ZehnderComfoAir extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+        $this->organizeVariables();
+        $this->SetValue('BoostRemaining', max(0, $this->ReadAttributeInteger('BoostEndsAt') - time()));
         if ($this->ReadAttributeString('ClientUUID') === '') {
             $this->WriteAttributeString('ClientUUID', bin2hex(random_bytes(16)));
         }
@@ -84,6 +89,36 @@ class ZehnderComfoAir extends IPSModule
             }
         }
         $this->sendTileUpdate();
+    }
+
+    private function organizeVariables(): void
+    {
+        $groups = [
+            'Measurements' => ['Messwerte', array_map(static function ($id) { return 'Sensor' . $id; }, array_keys(self::SENSORS))],
+            'Controls' => ['Steuerung', ['Speed', 'Mode', 'Boost', 'BoostDuration', 'BoostRemaining', 'Bypass', 'TempProfile']],
+            'Diagnostics' => ['Diagnose', ['State', 'Bridge', 'NodeInfo', 'LastResponse', 'SensorUpdated', 'SensorAvailability', 'SensorDiagnostics', 'ProtocolDiagnostics', 'RawSensorData', 'RawSensorSummary', 'ControlStatus', 'ControlObserved', 'LastCommand']]
+        ];
+        foreach ($groups as $ident => [$label, $variables]) {
+            $category = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+            if ($category === false) {
+                $category = IPS_CreateCategory();
+                IPS_SetParent($category, $this->InstanceID);
+                IPS_SetIdent($category, $ident);
+                IPS_SetName($category, $label);
+            }
+            foreach ($variables as $position => $variable) {
+                $target = $this->GetIDForIdent($variable);
+                $link = @IPS_GetObjectIDByIdent($variable, $category);
+                if ($link === false) {
+                    $link = IPS_CreateLink();
+                    IPS_SetParent($link, $category);
+                    IPS_SetIdent($link, $variable);
+                    IPS_SetName($link, IPS_GetName($target));
+                    IPS_SetPosition($link, $position);
+                }
+                IPS_SetLinkTargetID($link, $target);
+            }
+        }
     }
 
     private function registerControlProfile(string $name, array $labels): void
@@ -494,9 +529,13 @@ class ZehnderComfoAir extends IPSModule
         if (!$this->ReadPropertyBoolean('EnableControl')) {
             throw new Exception('Steuerung gesperrt: erst in der Instanz freigeben');
         }
-        if ($ident === 'BoostFor') {
-            $seconds = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 60, 'max_range' => 86400]]);
-            if ($seconds === false) {
+        if ($ident === 'BoostFor' || $ident === 'BoostDuration') {
+            $seconds = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 86400]]);
+            if ($ident === 'BoostDuration' && $seconds === 0) {
+                $this->SetBoost(false);
+                return;
+            }
+            if ($seconds === false || $seconds < 60) {
                 throw new InvalidArgumentException('Die Boost-Laufzeit muss zwischen 1 und 1440 Minuten liegen.');
             }
             $this->applyBoost(true, $seconds);
@@ -598,6 +637,8 @@ class ZehnderComfoAir extends IPSModule
             // The acknowledged request is reflected in every entry point.
             if ($ident === 'Boost') {
                 $this->WriteAttributeInteger('BoostEndsAt', $value ? time() + $boostSeconds : 0);
+                $this->SetValue('BoostDuration', $value ? $boostSeconds : 0);
+                $this->SetValue('BoostRemaining', $value ? $boostSeconds : 0);
                 $this->SetTimerInterval('BoostExpiry', $value ? 1000 : 0);
                 if (!$value) {
                     $this->SetValue('Speed', 1);
@@ -665,7 +706,11 @@ class ZehnderComfoAir extends IPSModule
     public function CheckBoostExpiry(): void
     {
         $deadline = $this->ReadAttributeInteger('BoostEndsAt');
-        if ($deadline === 0 || time() < $deadline || !$this->ReadPropertyBoolean('EnableControl')) {
+        $remaining = max(0, $deadline - time());
+        if ($remaining !== $this->GetValue('BoostRemaining')) {
+            $this->SetValue('BoostRemaining', $remaining);
+        }
+        if ($deadline === 0 || $remaining > 0 || !$this->ReadPropertyBoolean('EnableControl')) {
             return;
         }
 
