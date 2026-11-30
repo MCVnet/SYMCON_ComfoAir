@@ -1,0 +1,29 @@
+name: Modul prüfen
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP-Syntax prüfen
+        run: php -l ZehnderQ350/module.php
+      - name: JSON und Kachelskripte prüfen
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import subprocess
+
+          root = pathlib.Path('ZehnderQ350')
+          for path in (pathlib.Path('library.json'), root / 'module.json', root / 'form.json'):
+              json.loads(path.read_text(encoding='utf-8'))
+          for name in ('module.html', 'module-mini.html'):
+              html = (root / name).read_text(encoding='utf-8')
+              script, = re.findall(r'<script>(.*?)</script>', html, re.S)
+              assert script.count('__INITIAL_STATE__') == 1, name
+              script = script.replace('__INITIAL_STATE__', '{}')
+              subprocess.run(['node', '--check', '-'], input=script, text=True, check=True)
+          PY

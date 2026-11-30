@@ -64,4 +64,67 @@ button:focus-visible,.drawer-toggle:focus-visible{outline:3px solid var(--accent
 <div><div class="section">Bypass</div><div class="segments three"><button data-action="Bypass" data-value="0">Auto</button><button data-action="Bypass" data-value="1">Ein</button><button data-action="Bypass" data-value="2">Aus</button></div></div>
 <div><div class="section">Temperaturprofil</div><div class="segments three"><button data-action="TempProfile" data-value="0">Normal</button><button data-action="TempProfile" data-value="1">Kühl</button><button data-action="TempProfile" data-value="2">Warm</button></div></div></div>
 </div><div class="toolbar"><button data-action="TileRefresh">↻ Messwerte lesen</button><button data-action="TileReadStatus">Betriebszustände lesen</button></div><div class="error" id="error" role="alert"></div></div></details></main>
-<script>let state=__INITIAL_STATE__;function render(){document.getElementById('app').classList.toggle('dark',state.theme==='dark');let values=state.values||{};document.querySelectorAll('[data-val]').forEach(el=>{let v=values[el.dataset.val];el.textContent=v==null?'—':Number(v).toLocaleString('de-DE',{maximumFractionDigits:1})});let ok=String(state.connection||'').includes('Sensorabfrage abgeschlossen');document.getElementById('status').textContent=ok?'MESSWERTE OK':'STATUS PRÜFEN';let req=state.requests||{};document.getElementById('speed').textContent=req.Speed??'—';document.getElementById('mode').textContent=req.Mode===0?'Automatik':req.Mode===1?'Manuell':'—';document.getElementById('boost').textContent=req.Boost==null?'—':req.Boost?'Ein':'Aus';document.getElementById('bypass').textContent=['Auto','Ein','Aus'][req.Bypass]??'—';document.querySelectorAll('[data-action]').forEach(b=>{if(['TileRefresh','TileReadStatus'].includes(b.dataset.action)){b.disabled=false;return;}b.disabled=!state.enabled;b.classList.toggle('active',req[b.dataset.action]!=null&&Number(req[b.dataset.action])===Number(b.dataset.value))});}function handleMessage(msg){try{state=typeof msg==='string'?JSON.parse(msg):msg;render()}catch(e){document.getElementById('error').textContent='Datenaktualisierung fehlgeschlagen'}}document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',async()=>{let a=b.dataset.action,v=b.dataset.value;document.getElementById('error').textContent='';try{b.disabled=true;await requestAction(a,a==='Boost'?v==='1':v==null?'':Number(v))}catch(e){document.getElementById('error').textContent=String(e.message||e)}finally{render()}}));render();</script></body></html>
+<script>
+let state = __INITIAL_STATE__;
+const controls = [...document.querySelectorAll('[data-action]')];
+const error = document.getElementById('error');
+const statusLabel = document.getElementById('status');
+let busy = false;
+
+function render() {
+    document.getElementById('app').classList.toggle('dark', state.theme === 'dark');
+    const stale = state.availableCount > 0 && state.expiresAt != null && Date.now() >= state.expiresAt * 1000;
+    document.querySelectorAll('[data-val]').forEach(element => {
+        const value = stale ? null : state.values?.[element.dataset.val];
+        element.textContent = value == null ? '—' : Number(value).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+    });
+    const complete = !stale && state.availableCount > 0 && state.availableCount === state.sensorCount;
+    statusLabel.textContent = complete ? 'MESSWERTE OK' : stale ? 'MESSWERTE VERALTET' : state.availableCount > 0 ? 'TEILWEISE VERFÜGBAR' : 'KEINE MESSWERTE';
+    statusLabel.title = state.updated ? 'Letzter Messwertabruf: ' + state.updated : '';
+
+    const requests = state.requests || {};
+    document.getElementById('speed').textContent = requests.Speed ?? '—';
+    document.getElementById('mode').textContent = ['Automatik', 'Manuell'][requests.Mode] ?? '—';
+    document.getElementById('boost').textContent = requests.Boost == null ? '—' : requests.Boost ? 'Ein' : 'Aus';
+    document.getElementById('bypass').textContent = ['Auto', 'Ein', 'Aus'][requests.Bypass] ?? '—';
+    controls.forEach(button => {
+        const action = button.dataset.action;
+        const readOnly = action === 'TileRefresh' || action === 'TileReadStatus';
+        button.disabled = busy || (!readOnly && !state.enabled);
+        button.classList.toggle('active', !readOnly && requests[action] != null && Number(requests[action]) === Number(button.dataset.value));
+    });
+}
+
+function handleMessage(message) {
+    try {
+        const next = typeof message === 'string' ? JSON.parse(message) : message;
+        if (!next || typeof next !== 'object' || Array.isArray(next)) {
+            throw new Error('Ungültiger Zustand');
+        }
+        state = next;
+        render();
+    } catch (e) {
+        error.textContent = 'Datenaktualisierung fehlgeschlagen';
+    }
+}
+
+controls.forEach(button => button.addEventListener('click', async () => {
+    if (busy || button.disabled) return;
+    const { action, value } = button.dataset;
+    busy = true;
+    error.textContent = '';
+    render();
+    try {
+        await requestAction(action, action === 'Boost' ? value === '1' : value == null ? '' : Number(value));
+    } catch (e) {
+        error.textContent = String(e.message || e);
+    } finally {
+        busy = false;
+        render();
+    }
+}));
+render();
+setInterval(render, 1000);
+</script>
+</body>
+</html>

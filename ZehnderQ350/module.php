@@ -1,6 +1,8 @@
 <?php
 class ZehnderComfoAirQ350Native extends IPSModule
 {
+    private const TCP_IDLE_TIMEOUT = 1001;
+
     // [Label, Protobuf PDO type, Scale factor, Unit]
     private const SENSORS = [
         276 => ['Außentemperatur (°C)', 6, 0.1, '°C'],
@@ -177,7 +179,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
             $this->WriteAttributeString('BridgeUUID', $uuid);
             $this->SetValue('Bridge', $uuid);
             $address = explode(':', $sender, 2)[0];
-            $this->SetValue('State', 'Gateway gefunden: ' . $address);
+            $this->SetValue('State', 'Gateway gefunden: ' . $address . ($host === '' ? ' – IP als Host eintragen und übernehmen' : ''));
         } catch (Throwable $e) {
             $this->SetValue('State', 'Discovery fehlgeschlagen: ' . $e->getMessage());
         }
@@ -195,12 +197,17 @@ class ZehnderComfoAirQ350Native extends IPSModule
         }
     }
 
-    private function readExact($socket, int $bytes): string
+    private function readExact($socket, int $bytes, bool $allowIdleTimeout = false): string
     {
         $data = '';
         while (strlen($data) < $bytes) {
             $part = fread($socket, $bytes - strlen($data));
-            if ($part === false || $part === '') { throw new Exception('Keine vollständige TCP-Antwort'); }
+            if ($part === false || $part === '') {
+                if ($allowIdleTimeout && $data === '' && stream_get_meta_data($socket)['timed_out']) {
+                    throw new Exception('Keine neue TCP-Antwort', self::TCP_IDLE_TIMEOUT);
+                }
+                throw new Exception('TCP-Verbindung beendet oder unvollständiges Telegramm empfangen');
+            }
             $data .= $part;
         }
         return $data;
@@ -208,7 +215,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
 
     private function readPacket($socket): array
     {
-        $size = unpack('N', $this->readExact($socket, 4))[1];
+        $size = unpack('N', $this->readExact($socket, 4, true))[1];
         if ($size < 34 || $size > 1048576) { throw new Exception('Ungültige Paketgröße'); }
         $data = $this->readExact($socket, $size);
         $opLength = unpack('n', substr($data, 32, 2))[1];
@@ -218,6 +225,10 @@ class ZehnderComfoAirQ350Native extends IPSModule
 
     public function TestConnection(): void
     {
+        $lockName = $this->tcpLockName();
+        if (!IPS_SemaphoreEnter($lockName, 100)) {
+            throw new Exception('LAN-C-Zugriff läuft bereits. Bitte erneut versuchen.');
+        }
         try {
             $host = trim($this->ReadPropertyString('Host'));
             if (!filter_var($host, FILTER_VALIDATE_IP)) { throw new Exception('Bitte gültige LAN-IP-Adresse eintragen'); }
@@ -260,21 +271,32 @@ class ZehnderComfoAirQ350Native extends IPSModule
         } catch (Throwable $e) {
             $this->SetValue('State', 'Verbindungstest fehlgeschlagen: ' . $e->getMessage());
             $this->SendDebug('Connection error', $e->getMessage(), 0);
+        } finally {
+            IPS_SemaphoreLeave($lockName);
         }
     }
 
+    private function tcpLockName(): string
+    {
+        return 'ZehnderLanC_' . $this->InstanceID;
+    }
+
     // Einmalige, read-only Abfrage. Die LAN C gibt PDO-Werte nur innerhalb einer Sitzung aus.
-    public function ReadSensors(): void
+    public function ReadSensors(bool $manual = false): void
     {
         // Prevent overlapping TCP sessions when the requested polling interval
         // is shorter than the duration of a sensor transaction.
-        $lockName = 'ZehnderSensorRead_' . $this->InstanceID;
+        $lockName = $this->tcpLockName();
         if (!IPS_SemaphoreEnter($lockName, 100)) {
+            if ($manual) {
+                throw new Exception('LAN-C-Zugriff läuft bereits. Bitte erneut versuchen.');
+            }
             $this->SendDebug('SensorTimer', 'Previous sensor read is still running; this tick is skipped.', 0);
             return;
         }
         $socket = false;
         $sessionStarted = false;
+        $startedAt = hrtime(true);
         try {
             $host = trim($this->ReadPropertyString('Host'));
             if (!filter_var($host, FILTER_VALIDATE_IP)) { throw new Exception('Bitte LAN-IP-Adresse konfigurieren'); }
@@ -294,7 +316,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
             $deadline = microtime(true) + 6;
             while (microtime(true) < $deadline) {
                 try { [$op, $msg] = $this->readPacket($socket); }
-                catch (Throwable $e) { if (feof($socket)) { throw $e; } continue; }
+                catch (Throwable $e) { if ($e->getCode() !== self::TCP_IDLE_TIMEOUT) { throw $e; } continue; }
                 if (($op[1] ?? -1) === 53) {
                     $result = $op[2] ?? 0;
                     if ($result !== 0) { throw new Exception('Sitzungsaufbau verweigert, Code ' . $result); }
@@ -317,6 +339,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
             $unmatched = [];
             $rawMessages = [];
             $initialZeros = [];
+            $validCandidates = [];
             $notificationsPerSensor = [];
             $deadline = microtime(true) + 18;
             // LAN C often sends initial zero placeholders on a new subscription.
@@ -324,8 +347,10 @@ class ZehnderComfoAirQ350Native extends IPSModule
             while (microtime(true) < $deadline && count($received) < count(self::SENSORS)) {
                 try { [$op, $msg] = $this->readPacket($socket); }
                 catch (Throwable $e) {
-                    if (feof($socket)) { $errors[] = 'TCP-Verbindung wurde beendet'; break; }
-                    continue; // Zeitüberschreitung: bis zur Gesamtablaufzeit weiter warten
+                    if ($e->getCode() !== self::TCP_IDLE_TIMEOUT) {
+                        throw $e;
+                    }
+                    continue;
                 }
                 $type = $op[1] ?? -1;
                 $packetTypes[$type] = ($packetTypes[$type] ?? 0) + 1;
@@ -360,12 +385,13 @@ class ZehnderComfoAirQ350Native extends IPSModule
                     // The first all-zero PDO after a fresh session is often a placeholder.
                     // Keep a zero as a possible real value, but only after we have
                     // received a subsequent frame for this particular PDID.
-                    if ($raw === 0 && $notificationsPerSensor[$pdid] === 1) {
+                    $firstCandidate = !isset($validCandidates[$pdid]);
+                    $validCandidates[$pdid] = true;
+                    if ($raw === 0 && $firstCandidate) {
                         $initialZeros[$pdid] = true;
                         continue;
                     }
-                    $this->SetValue('Sensor' . $pdid, (float) $value);
-                    $received[$pdid] = $value;
+                    $received[$pdid] = (float) $value;
                 }
             }
             $zeroCount = count(array_filter($received, static function ($v) { return $v == 0; }));
@@ -376,7 +402,9 @@ class ZehnderComfoAirQ350Native extends IPSModule
             if ($errors) { $summary .= '; Fehler: ' . implode(', ', $errors); }
             if ($initialZeros) { $summary .= '; initiale Nullmeldungen: ' . implode(', ', array_keys($initialZeros)); }
             if (count($received) < count(self::SENSORS)) { $summary .= '; fehlende aktualisierte Sensoren: ' . implode(', ', array_diff(array_keys(self::SENSORS), array_keys($received))); }
-            if (!$received) { $summary .= '; nach dem ersten Nulltelegramm wurden noch keine weiteren Messwerte empfangen'; }
+            foreach ($received as $pdid => $value) {
+                $this->SetValue('Sensor' . $pdid, $value);
+            }
             $this->SetValue('SensorDiagnostics', $summary);
             $this->SetValue('SensorAvailability', $received ? implode(', ', array_map('strval', array_keys($received))) : 'Keine Sensormeldung empfangen – angezeigte 0-Werte sind keine Messwerte');
             $typeDescriptions = [];
@@ -385,11 +413,13 @@ class ZehnderComfoAirQ350Native extends IPSModule
             if ($unmatched) { $protoSummary .= '; Unerwartet: ' . implode(', ', array_slice($unmatched, 0, 8)); }
             $this->SetValue('ProtocolDiagnostics', $protoSummary);
             $this->SendDebug('RPDO-Diagnose', $protoSummary, 0);
-            $this->SetValue('SensorUpdated', date('Y-m-d H:i:s'));
+            if ($received) {
+                $this->SetValue('SensorUpdated', date('Y-m-d H:i:s'));
+            }
             $this->SetValue('State', $received ? 'Sensorabfrage abgeschlossen: ' . $summary : 'Sensorabfrage ohne Messwerte: ' . $summary);
             $this->SendDebug('Sensor response', json_encode($received), 0);
-            $this->sendTileUpdate();
         } catch (Throwable $e) {
+            $this->SetValue('State', 'Sensorabfrage fehlgeschlagen: ' . $e->getMessage());
             $this->SetValue('SensorDiagnostics', 'Sensorabfrage fehlgeschlagen: ' . $e->getMessage());
             $this->SetValue('SensorAvailability', 'Keine gültigen aktuellen Messwerte bestätigt');
             $this->SetValue('ProtocolDiagnostics', 'Ausnahme: ' . $e->getMessage());
@@ -403,23 +433,24 @@ class ZehnderComfoAirQ350Native extends IPSModule
                 }
                 fclose($socket);
             }
-            IPS_SemaphoreLeave($lockName);
+            try {
+                $this->SendDebug('SensorTimer', sprintf('Abrufdauer: %.2f s', (hrtime(true) - $startedAt) / 1e9), 0);
+                $this->sendTileUpdate();
+            } finally {
+                IPS_SemaphoreLeave($lockName);
+            }
         }
     }
-
-
 
     // Steuerbefehle werden nur nach ausdrücklicher Freigabe versendet. Kein Übernehmen fremder Sitzungen.
     public function RequestAction($ident, $value)
     {
         if ($ident === 'TileRefresh') {
-            $this->ReadSensors();
-            $this->sendTileUpdate();
+            $this->ReadSensors(true);
             return;
         }
         if ($ident === 'TileReadStatus') {
             $this->ReadControlStatus();
-            $this->sendTileUpdate();
             return;
         }
         if (!$this->ReadPropertyBoolean('EnableControl')) {
@@ -449,6 +480,10 @@ class ZehnderComfoAirQ350Native extends IPSModule
         if (!$this->ReadPropertyBoolean('EnableControl')) {
             throw new Exception('Schreibzugriff in der Instanzkonfiguration nicht freigegeben');
         }
+        $lockName = $this->tcpLockName();
+        if (!IPS_SemaphoreEnter($lockName, 100)) {
+            throw new Exception('LAN-C-Zugriff läuft bereits. Bitte erneut versuchen.');
+        }
         $socket = false;
         $started = false;
         $node = 0;
@@ -468,7 +503,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
             $deadline = microtime(true) + 8;
             while (microtime(true) < $deadline) {
                 try { [$op, $msg] = $this->readPacket($socket); }
-                catch (Throwable $e) { if (feof($socket)) { throw $e; } continue; }
+                catch (Throwable $e) { if ($e->getCode() !== self::TCP_IDLE_TIMEOUT) { throw $e; } continue; }
                 if (($op[1] ?? 0) === 53 && ($op[4] ?? 0) === 1000) {
                     if (($op[2] ?? 0) !== 0) { throw new Exception('Sitzung abgelehnt: ' . $op[2]); }
                     $started = true; break;
@@ -480,7 +515,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
             $deadline = microtime(true) + 8;
             while (microtime(true) < $deadline) {
                 try { [$op, $msg] = $this->readPacket($socket); }
-                catch (Throwable $e) { if (feof($socket)) { throw $e; } continue; }
+                catch (Throwable $e) { if ($e->getCode() !== self::TCP_IDLE_TIMEOUT) { throw $e; } continue; }
                 if (($op[1] ?? 0) !== 32) { continue; }
                 $fields = $this->parse($msg);
                 $product = $fields[2] ?? 0;
@@ -501,7 +536,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
                 $deadline = microtime(true) + 8;
                 while (microtime(true) < $deadline) {
                     try { [$op, $msg] = $this->readPacket($socket); }
-                    catch (Throwable $e) { if (feof($socket)) { throw $e; } continue; }
+                    catch (Throwable $e) { if ($e->getCode() !== self::TCP_IDLE_TIMEOUT) { throw $e; } continue; }
                     if (($op[4] ?? 0) !== $ref || ($op[1] ?? 0) !== 34) { continue; }
                     if (($op[2] ?? 0) !== 0) { throw new Exception('Gateway-Fehler ' . $op[2]); }
                     $f = $this->parse($msg);
@@ -522,6 +557,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
                 if ($started) { try { $this->sendPacket($socket, $client, $bridge, 4, 1200); } catch (Throwable $ignored) {} }
                 fclose($socket);
             }
+            IPS_SemaphoreLeave($lockName);
         }
     }
 
@@ -567,6 +603,10 @@ class ZehnderComfoAirQ350Native extends IPSModule
     {
         // Separater Befehl: status gelesen über RMI GETTIMERENTRY (0x83)
         // Die Steuerung bleibt dabei unverändert.
+        $lockName = $this->tcpLockName();
+        if (!IPS_SemaphoreEnter($lockName, 100)) {
+            throw new Exception('LAN-C-Zugriff läuft bereits. Bitte erneut versuchen.');
+        }
         $socket = false; $started = false;
         try {
             $host = trim($this->ReadPropertyString('Host'));
@@ -579,7 +619,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
             $this->sendPacket($socket, $client, $bridge, 3, 2000);
             $node = 0; $deadline = microtime(true) + 8;
             while (microtime(true) < $deadline) {
-                try { [$op,$msg] = $this->readPacket($socket); } catch (Throwable $e) { if (feof($socket)) {throw $e;} continue; }
+                try { [$op,$msg] = $this->readPacket($socket); } catch (Throwable $e) { if ($e->getCode() !== self::TCP_IDLE_TIMEOUT) {throw $e;} continue; }
                 if (($op[1] ?? 0) === 53 && ($op[4] ?? 0) === 2000) {
                     if (($op[2] ?? 0) !== 0) { throw new Exception('Session verweigert'); }
                     $started = true; break;
@@ -589,7 +629,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
             $this->sendPacket($socket,$client,$bridge,42,2001);
             $deadline=microtime(true)+8;
             while(microtime(true)<$deadline) {
-                try { [$op,$msg]=$this->readPacket($socket); } catch(Throwable $e) {if(feof($socket)){throw $e;}continue;}
+                try { [$op,$msg]=$this->readPacket($socket); } catch(Throwable $e) {if($e->getCode() !== self::TCP_IDLE_TIMEOUT){throw $e;}continue;}
                 if(($op[1]??0)!==32){continue;}
                 $f=$this->parse($msg);
                 if(($f[2]??0)===1 && ($f[4]??0)!==1) {$node=(int)$f[1];break;}
@@ -601,7 +641,7 @@ class ZehnderComfoAirQ350Native extends IPSModule
                 $this->sendPacket($socket,$client,$bridge,33,$ref,$this->fieldInt(1,$node).$this->fieldBytes(2,pack('CCCC',0x83,0x15,$ids[0],$ids[1])));
                 $done=false; $deadline=microtime(true)+7;
                 while(microtime(true)<$deadline) {
-                    try {[$op,$msg]=$this->readPacket($socket);}catch(Throwable $e){if(feof($socket)){throw $e;}continue;}
+                    try {[$op,$msg]=$this->readPacket($socket);}catch(Throwable $e){if($e->getCode() !== self::TCP_IDLE_TIMEOUT){throw $e;}continue;}
                     if(($op[1]??0)!==34||($op[4]??0)!==$ref){continue;}
                     if(($op[2]??0)!==0){throw new Exception($label.' Gateway-Fehler '.$op[2]);}
                     $f=$this->parse($msg);
@@ -616,12 +656,13 @@ class ZehnderComfoAirQ350Native extends IPSModule
                 $ref++;
             }
             $this->SetValue('ControlObserved',date('Y-m-d H:i:s')." | ".implode(' | ',$observed));
-            $this->sendTileUpdate();
         } catch(Throwable $e) {
             $this->SetValue('ControlObserved','Rücklesefehler: '.$e->getMessage());
             $this->SendDebug('Rücklesen',$e->getMessage(),0);
         } finally {
             if(is_resource($socket)){if($started){try{$this->sendPacket($socket,$client,$bridge,4,2200);}catch(Throwable $ignored){}}fclose($socket);}
+            IPS_SemaphoreLeave($lockName);
+            $this->sendTileUpdate();
         }
     }
 
@@ -640,9 +681,11 @@ class ZehnderComfoAirQ350Native extends IPSModule
             'command' => '',
             'observed' => ''
         ];
+        $availability = $this->GetValue('SensorAvailability');
+        $available = explode(', ', $availability);
         foreach (self::SENSORS as $pdid => $_) {
             $id = @$this->GetIDForIdent('Sensor' . $pdid);
-            $state['values'][(string)$pdid] = $id ? GetValue($id) : null;
+            $state['values'][(string)$pdid] = $id && in_array((string) $pdid, $available, true) ? GetValue($id) : null;
         }
         foreach (['Speed', 'Mode', 'Boost', 'Bypass', 'TempProfile'] as $ident) {
             $id = @$this->GetIDForIdent($ident);
@@ -652,6 +695,13 @@ class ZehnderComfoAirQ350Native extends IPSModule
             $id = @$this->GetIDForIdent($ident);
             if ($id) { $state[$key] = (string)GetValue($id); }
         }
+        $count = count(array_filter($state['values'], static function ($value) { return $value !== null; }));
+        $state['sensorCount'] = count(self::SENSORS);
+        $state['availableCount'] = $count;
+        $updatedAt = strtotime($state['updated']);
+        $state['expiresAt'] = $updatedAt !== false && $state['interval'] > 0
+            ? $updatedAt + max(60, 2 * $state['interval'] + 30)
+            : null;
         return $state;
     }
 

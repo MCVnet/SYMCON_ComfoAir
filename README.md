@@ -1,8 +1,8 @@
-# Zehnder ComfoAir Q350/Q450 Native – Version 1.0.4
+# Zehnder ComfoAir Q350/Q450 Native – Version 1.0.5
 
 Ein natives IP-Symcon-Modul (SymBox/Windows/Linux) zur lokalen Kommunikation mit **Zehnder ComfoAir Q350/Q450** über die **ComfoConnect LAN C**. Keine Cloud, kein Docker, kein separater Python-Dienst.
 
-> **Freigabestatus:** GitHub-Release-Kandidat 1.0.4. Die Sensordaten wurden auf einer Q350-Anlage im Projekt erfolgreich ausgelesen. Steuerbefehle und Q450-Kompatibilität sind noch nicht vollständig mit echter Hardware validiert. Der Release ist **kein nachgewiesen produktionsreifer Stable-Release**.
+> **Freigabestatus:** GitHub-Release-Kandidat 1.0.5. Die Sensordaten wurden auf einer Q350-Anlage im Projekt erfolgreich ausgelesen. Steuerbefehle und Q450-Kompatibilität sind noch nicht vollständig mit echter Hardware validiert. Der Release ist **kein nachgewiesen produktionsreifer Stable-Release**.
 
 ## Voraussetzungen
 
@@ -13,9 +13,9 @@ Ein natives IP-Symcon-Modul (SymBox/Windows/Linux) zur lokalen Kommunikation mit
 
 ## Installation in Symcon
 
-1. In **Kerninstanzen → Modules/Modulverwaltung** ein separates Repository mit dem entpackten Inhalt dieses ZIPs hinzufügen.
+1. In **Kerninstanzen → Modules/Modulverwaltung** die Repository-URL `https://github.com/MCVnet/SYMCON_ComfoAir` hinzufügen beziehungsweise das vorhandene Modul aktualisieren.
 2. Unter **Instanz hinzufügen → Zehnder** `Zehnder ComfoAir Q350/Q450 Native` auswählen.
-3. Gateway-IP eintragen, Port **56747** bestätigen, Gateway suchen, Registrierung/Verbindung testen.
+3. Gateway-IP eintragen und **Übernehmen** wählen. Ist die IP unbekannt, zuerst die LAN-Suche mit leerem Host starten und die angezeigte IP übernehmen. Standardport **56747** beibehalten, Gateway-Suche bei Bedarf wiederholen und danach Registrierung/Verbindung testen.
 4. Das Abfrageintervall konfigurieren (0 = aus; positiver Wert mind. 5 Sekunden). Das Intervall ist eine Timer-Auslösezeit, keine garantierte Messwertfrequenz: der zeitlich begrenzte TCP-Abruf kann länger dauern.
 5. Kachel im Visualisierungs-Editor platzieren, unter `Kachel-Design` Hell oder Dunkel und unter `Kachelansicht` Standard oder Mini wählen.
 6. **Steuerbefehle freigeben** erst nach erfolgreicher Sensor- und Rückmeldungsprüfung aktivieren.
@@ -32,11 +32,13 @@ Ein natives IP-Symcon-Modul (SymBox/Windows/Linux) zur lokalen Kommunikation mit
 
 ## Neuinstallation und bestehende Instanzen
 
-Diese Ausgabe hat eigene Bibliotheks- und Modul-GUIDs. Einstellungen und Verknüpfungen bestehender Instanzen müssen bei einem Wechsel manuell übertragen werden.
+Beim Update von 1.0.4 bleiben Bibliotheks- und Modul-GUIDs, Variablen-Idents und Verknüpfungen erhalten. Nur beim Wechsel von einer älteren Ausgabe mit anderen GUIDs müssen Einstellungen und Verknüpfungen übertragen werden.
+
+Die Kacheln zeigen fehlende Messwerte als `—`. Die Sensorvariablen behalten ihre letzten Werte. Für IPSView und Automationen zeigen `Empfangene Sensoren` (Liste der PDIDs aus dem letzten erfolgreichen oder teilweisen Abruf) und `Letzte Sensorabfrage` (Zeitpunkt des letzten Abrufs mit mindestens einem gültigen Wert), welche Werte verfügbar und wie alt sie sind. Bei einem fehlgeschlagenen Abruf meldet `Empfangene Sensoren` den Fehlerzustand.
 
 ## Veröffentlichung
 
-Eine GitHub-Release-Erstellung oder Store-Einreichung erfolgt nicht automatisch beim Upload. Siehe `docs/RELEASE_CHECKLIST.md` und `docs/STORE.md`.
+Der GitHub-Release und die Freigabe im Symcon Module Store sind getrennte Schritte. Siehe `docs/RELEASE_CHECKLIST.md` und `docs/STORE.md`.
 
 ## Rechtliches
 

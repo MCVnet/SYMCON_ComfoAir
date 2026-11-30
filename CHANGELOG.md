@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5
+
+- Standard- und Mini-Kachel markieren fehlende, teilweise verfügbare und bei laufendem Polling veraltete Messwerte. Letzte Werte und bestehende Variablen-Idents bleiben erhalten.
+- Sensorabfrage, Verbindungstest, Statusrücklesung und Steuerbefehle teilen sich eine Sperre pro Instanz. Die Diagnose erfasst die Dauer jedes Sensorabrufs.
+- Unvollständige TCP-Telegramme beenden den Abruf mit Diagnose. Ein gültiger bestätigter Nullwert bleibt darstellbar.
+- LAN-Suche und Updatepfad von 1.0.4 dokumentiert, Repository-Links aktualisiert und statische CI-Prüfungen wieder aufgenommen.
+
 ## 1.0.4
 
 - LAN-Suche verwendet einen UDP-Socket mit expliziter Broadcast-Freigabe.

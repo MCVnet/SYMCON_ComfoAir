@@ -109,13 +109,15 @@ let busy = false;
 
 function render() {
     app.classList.toggle('dark', state.theme === 'dark');
+    const stale = state.availableCount > 0 && state.expiresAt != null && Date.now() >= state.expiresAt * 1000;
     app.querySelectorAll('[data-val]').forEach(element => {
-        const value = state.values?.[element.dataset.val];
+        const value = stale ? null : state.values?.[element.dataset.val];
         element.textContent = value == null ? '—' : Number(value).toLocaleString('de-DE', { maximumFractionDigits: 1 });
     });
 
-    const ok = String(state.connection || '').includes('Sensorabfrage abgeschlossen');
-    statusLabel.textContent = ok ? '● Messwerte OK' : 'Status prüfen';
+    const ok = !stale && state.availableCount > 0 && state.availableCount === state.sensorCount;
+    statusLabel.textContent = ok ? '● Messwerte OK' : stale ? 'Messwerte veraltet' : state.availableCount > 0 ? 'Teilweise verfügbar' : 'Keine Messwerte';
+    statusLabel.title = state.updated ? 'Letzter Messwertabruf: ' + state.updated : '';
     statusLabel.classList.toggle('ok', ok);
 
     const requests = state.requests || {};
@@ -171,6 +173,7 @@ controls.forEach(control => {
     control.addEventListener(control.tagName === 'SELECT' ? 'change' : 'click', () => send(control));
 });
 render();
+setInterval(render, 1000);
 </script>
 </body>
 </html>
