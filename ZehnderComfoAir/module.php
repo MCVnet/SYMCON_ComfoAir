@@ -26,6 +26,9 @@ class ZehnderComfoAir extends IPSModule
         $this->RegisterPropertyBoolean('EnableControl', false);
         $this->RegisterPropertyString('TileTheme', 'light');
         $this->RegisterPropertyString('TileLayout', 'standard');
+        $this->RegisterPropertyString('TileTitleMode', 'native');
+        $this->RegisterPropertyString('TileTitle', '');
+        $this->RegisterAttributeString('AppliedTileTitleMode', 'native');
         $this->RegisterPropertyInteger('BoostSeconds', 600);
         $this->RegisterPropertyInteger('BypassSeconds', 3600);
         $this->RegisterAttributeInteger('NodeID', 0);
@@ -71,7 +74,13 @@ class ZehnderComfoAir extends IPSModule
         }
         $interval = max(0, $this->ReadPropertyInteger('Interval'));
         $this->SetTimerInterval('SensorTimer', $interval > 0 ? max(5, $interval) * 1000 : 0);
-        // Nur zyklische TCP-Abfragen: kein Live-Socket und kein Watchdog.
+        $titleMode = $this->ReadPropertyString('TileTitleMode');
+        if (function_exists('IPS_SetHiddenTitle') && $titleMode !== $this->ReadAttributeString('AppliedTileTitleMode')) {
+            if (IPS_SetHiddenTitle($this->InstanceID, $titleMode !== 'native')) {
+                $this->WriteAttributeString('AppliedTileTitleMode', $titleMode);
+            }
+        }
+        $this->sendTileUpdate();
     }
 
     private function registerControlProfile(string $name, array $labels): void
@@ -693,7 +702,11 @@ class ZehnderComfoAir extends IPSModule
     // HTML-SDK device tile, kept separate from the polling / TCP implementation.
     private function tileState(): array
     {
+        $title = trim($this->ReadPropertyString('TileTitle'));
         $state = [
+            'title' => $this->ReadPropertyString('TileTitleMode') === 'custom'
+                ? ($title !== '' ? $title : 'Zehnder ComfoAir')
+                : '',
             'enabled' => $this->ReadPropertyBoolean('EnableControl'),
             'theme' => $this->ReadPropertyString('TileTheme'),
             'interval' => $this->ReadPropertyInteger('Interval'),

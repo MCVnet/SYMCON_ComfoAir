@@ -26,6 +26,8 @@ Der Button **GitHub-Dokumentation ↗** steht direkt rechts neben **Zustand lese
 
 Nach bestätigten Steuerbefehlen wird die zugehörige Bedienvariable aktualisiert, auch bei Bedienung über die Instanzmaske. Die Geräte-Rücklesung erfolgt separat über **Zustand lesen**.
 
+Unter **Visualisierung → Kachelüberschrift** kannst du den Symcon-Titel verwenden, einen eigenen Text anzeigen oder die Überschrift ausblenden. Ab Symcon 9.1 blendet das Modul den Symcon-Titel bei eigener oder ausgeblendeter Überschrift aus. In älteren Versionen bleibt die Symcon-Titelzeile sichtbar.
+
 ## Funktionen
 
 - Temperaturen Außen-/Zu-/Ab-/Fortluft

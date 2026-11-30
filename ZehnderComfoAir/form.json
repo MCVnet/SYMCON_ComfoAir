@@ -78,6 +78,34 @@
               ]
             }
           ]
+        },
+        {
+          "type": "Select",
+          "name": "TileTitleMode",
+          "caption": "Kachelüberschrift",
+          "options": [
+            {
+              "caption": "Symcon-Titel verwenden",
+              "value": "native"
+            },
+            {
+              "caption": "Eigene Überschrift anzeigen",
+              "value": "custom"
+            },
+            {
+              "caption": "Überschrift ausblenden",
+              "value": "hidden"
+            }
+          ]
+        },
+        {
+          "type": "ValidationTextBox",
+          "name": "TileTitle",
+          "caption": "Eigene Kachelüberschrift"
+        },
+        {
+          "type": "Label",
+          "caption": "Ab Symcon 9.1 wird der Symcon-Titel bei „Eigene Überschrift“ und „Ausblenden“ automatisch verborgen."
         }
       ]
     },

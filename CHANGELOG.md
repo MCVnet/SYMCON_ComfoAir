@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 · Build 113
+
+- Standard- und Mini-Kachel unterstützen Symcon-Titel, eine eigene Überschrift oder eine ausgeblendete Überschrift.
+
 ## 1.0.5 · Build 112
 
 - Die Instanzmaske nennt den Modulautor in der letzten Zeile unter der Aktionsleiste.

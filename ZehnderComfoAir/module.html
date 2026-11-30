@@ -45,7 +45,8 @@ button:focus-visible,.drawer-toggle:focus-visible{outline:3px solid var(--accent
 @media(max-width:279px){.readings{grid-template-columns:minmax(0,1fr)}.drawer-title{font-size:14px}.segments{gap:4px}}
 /* Short landscape tiles prioritize values and controls over decoration. */
 @media(max-height:479px){.appliance{display:none}.layout{grid-template-columns:minmax(0,1fr)}}
-</style></head><body><main class="dashboard" id="app"><header class="compact-head no-title"><div class="title-stack"><div class="sub">Lüftungsübersicht · Symcon</div></div><div class="status" id="status" role="status">WIRD GELADEN</div></header>
+.tile-title { min-width: 0; overflow-wrap: anywhere; }
+</style></head><body><main class="dashboard" id="app"><header><strong class="tile-title" id="tile-title" hidden></strong><div class="status" id="status" role="status">WIRD GELADEN</div></header>
 <div class="layout"><div class="readings">
 <div class="metric"><span class="ico">❄</span><div class="label">Außentemperatur</div><div class="value"><span data-val="276">—</span> <span class="unit">°C</span></div></div>
 <div class="metric"><span class="ico">≋</span><div class="label">Zulufttemperatur</div><div class="value"><span data-val="221">—</span> <span class="unit">°C</span></div></div>
@@ -72,6 +73,9 @@ const statusLabel = document.getElementById('status');
 let busy = false;
 
 function render() {
+    const title = document.getElementById('tile-title');
+    title.textContent = state.title || '';
+    title.hidden = !state.title;
     document.getElementById('app').classList.toggle('dark', state.theme === 'dark');
     const stale = state.availableCount > 0 && state.expiresAt != null && Date.now() >= state.expiresAt * 1000;
     document.querySelectorAll('[data-val]').forEach(element => {

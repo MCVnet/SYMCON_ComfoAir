@@ -51,11 +51,13 @@ select:disabled, button:disabled { opacity: .55; cursor: default; }
 #error { color: var(--error); margin-bottom: 8px; }
 #error:empty { display: none; }
 @media (max-width: 210px) { .controls, .toolbar { grid-template-columns: minmax(0,1fr); } }
+.tile-title { min-width: 0; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <main id="app" class="tile" aria-label="ComfoAir Messwerte und Steuerung">
   <header>
+    <strong class="tile-title" id="tile-title" hidden></strong>
     <span id="status" class="secondary" role="status">Wird geladen</span>
   </header>
   <dl class="readings">
@@ -108,6 +110,9 @@ const controls = [...app.querySelectorAll('[data-action]')];
 let busy = false;
 
 function render() {
+    const title = document.getElementById('tile-title');
+    title.textContent = state.title || '';
+    title.hidden = !state.title;
     app.classList.toggle('dark', state.theme === 'dark');
     const stale = state.availableCount > 0 && state.expiresAt != null && Date.now() >= state.expiresAt * 1000;
     app.querySelectorAll('[data-val]').forEach(element => {
