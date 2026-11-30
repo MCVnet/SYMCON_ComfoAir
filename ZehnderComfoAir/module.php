@@ -84,7 +84,10 @@ class ZehnderComfoAir extends IPSModule
         $this->SetTimerInterval('SensorTimer', $interval > 0 ? max(5, $interval) * 1000 : 0);
         $this->SetTimerInterval('BoostExpiry', $this->ReadPropertyBoolean('EnableControl') && $this->ReadAttributeInteger('BoostEndsAt') > 0 ? 1000 : 0);
         $titleMode = $this->ReadPropertyString('TileTitleMode');
-        if (function_exists('IPS_SetHiddenTitle') && $titleMode !== $this->ReadAttributeString('AppliedTileTitleMode')) {
+        if ($titleMode === 'custom' && trim($this->ReadPropertyString('TileTitle')) === '') {
+            $titleMode = 'native';
+        }
+        if (function_exists('IPS_SetHiddenTitle') && ($titleMode !== 'native' || $this->ReadAttributeString('AppliedTileTitleMode') !== 'native')) {
             if (IPS_SetHiddenTitle($this->InstanceID, $titleMode !== 'native')) {
                 $this->WriteAttributeString('AppliedTileTitleMode', $titleMode);
             }
@@ -860,7 +863,7 @@ class ZehnderComfoAir extends IPSModule
         $title = trim($this->ReadPropertyString('TileTitle'));
         $state = [
             'title' => $this->ReadPropertyString('TileTitleMode') === 'custom'
-                ? ($title !== '' ? $title : 'Zehnder ComfoAir')
+                ? $title
                 : '',
             'enabled' => $this->ReadPropertyBoolean('EnableControl'),
             'boostSeconds' => $this->configuredBoostSeconds(),

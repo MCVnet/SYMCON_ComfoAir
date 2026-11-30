@@ -26,7 +26,7 @@ Der Button **GitHub-Dokumentation ↗** steht direkt rechts neben **Zustand lese
 
 Nach bestätigten Steuerbefehlen wird die zugehörige Bedienvariable aktualisiert, auch bei Bedienung über die Instanzmaske. Die Geräte-Rücklesung erfolgt separat über **Zustand lesen**.
 
-Unter **Visualisierung → Kachelüberschrift** kannst du den Symcon-Titel verwenden, einen eigenen Text anzeigen oder die Überschrift ausblenden. Ab Symcon 9.1 blendet das Modul den Symcon-Titel bei eigener oder ausgeblendeter Überschrift aus. In älteren Versionen bleibt die Symcon-Titelzeile sichtbar.
+Unter **Visualisierung → Kachelüberschrift** kannst du den Symcon-Titel verwenden, einen eigenen Text anzeigen oder die Überschrift ausblenden. Bleibt das Feld für die eigene Überschrift leer, gilt der Symcon-Titel. Ab Symcon 9.1 blendet das Modul die Titelzeile der Instanz bei einem eigenen Text oder im Modus **Überschrift ausblenden** aus. In älteren Versionen bleibt die Symcon-Titelzeile sichtbar.
 
 In der Kachel unter **Steuerung → Boost** stellst du die Laufzeit in Minuten ein und wählst **Starten**. Der LAN C beendet den Boost nach Ablauf des Timers. Beide Kacheln zeigen die verbleibende Zeit für über das Modul gestartete Boosts. **Aus** bricht den Boost vorzeitig ab. Bei manuellem Abbruch oder Ablauf fordert Symcon Lüftungsstufe 1 an. Bei einem Verbindungsfehler beim Ablauf versucht Symcon die Umschaltung erneut, solange die Steuerung freigegeben ist. Die Instanzeinstellung **Boost-Dauer** liefert den Vorgabewert und gilt weiterhin für die Instanzbuttons und die Symcon-Variable.
 

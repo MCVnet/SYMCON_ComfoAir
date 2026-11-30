@@ -105,7 +105,7 @@
         },
         {
           "type": "Label",
-          "caption": "Ab Symcon 9.1 wird der Symcon-Titel bei „Eigene Überschrift“ und „Ausblenden“ automatisch verborgen."
+          "caption": "Bei leerem Text bleibt der Symcon-Titel maßgeblich. Ab Symcon 9.1 blendet das Modul die Titelzeile der Instanz bei eigener Überschrift oder bei „Ausblenden“ aus."
         }
       ]
     },

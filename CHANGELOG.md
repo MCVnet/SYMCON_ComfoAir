@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 · Build 118
+
+- Leere eigene Überschrift erzeugt keinen Doppeltitel. Die Standard-Kachel hält Abstand zur Symcon-Titelzeile.
+
 ## 1.0.5 · Build 117
 
 - Originalvariablen liegen direkt in Messwerte, Steuerung und Diagnose. Die Migration verschiebt die Variablen anhand ihrer bestehenden IDs und räumt die zugehörigen Links aus Build 116 auf.
