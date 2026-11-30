@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1 Final · Build 119
+
+- Konfigurierbare Überschriften für Standard- und Mini-Kachel. Die Steuerung startet eingeklappt.
+- Einstellbare Boost-Laufzeit mit Countdown und Anforderung von Lüftungsstufe 1 bei Ablauf oder Abbruch.
+- Originalvariablen in den Kategorien Messwerte, Steuerung und Diagnose. Die Migration behält ihre Objekt-IDs bei.
+- Steuerbefehle aktualisieren nach RMI-Bestätigung die Bedienvariablen. Manuelle Aktionen haben Vorrang vor neuen Sensorabrufen.
+
 ## 1.0.5 · Build 118
 
 - Leere eigene Überschrift erzeugt keinen Doppeltitel. Die Standard-Kachel hält Abstand zur Symcon-Titelzeile.

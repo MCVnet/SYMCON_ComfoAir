@@ -1,4 +1,4 @@
-# Release-Checkliste 1.0.5
+# Release-Checkliste 1.1
 
 - [x] `library.json`/`module.json` gültiges JSON, URL-Werte als Strings
 - [x] Separate Bibliotheks- und Modul-GUIDs geprüft
@@ -15,4 +15,4 @@
 - [ ] Lizenz- und Bildnutzungsrechte verbindlich klären
 - [ ] Abschlussprüfung im Symcon Module Store durchführen
 
-Der Name Version 1.0.5 bedeutet nicht, dass die ausstehenden Punkte erledigt sind. Für einen Stable-Store-Release müssen die offenen Prüfpunkte nachgeholt werden.
+Für den Symcon Module Store stehen die oben aufgeführten Hardware-, Lizenz- und Freigabeprüfungen noch aus.
