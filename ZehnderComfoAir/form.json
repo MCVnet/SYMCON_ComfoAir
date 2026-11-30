@@ -283,7 +283,7 @@
         {
           "type": "Button",
           "caption": "Sensoren lesen",
-          "onClick": "ZQN_ReadSensors($id, true); echo GetValue(IPS_GetObjectIDByIdent('SensorDiagnostics', $id));",
+          "onClick": "ZQN_ReadSensorsNow($id); echo GetValue(IPS_GetObjectIDByIdent('SensorDiagnostics', $id));",
           "link": false
         },
         {

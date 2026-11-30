@@ -282,7 +282,17 @@ class ZehnderComfoAir extends IPSModule
     }
 
     // Einmalige, read-only Abfrage. Die LAN C gibt PDO-Werte nur innerhalb einer Sitzung aus.
-    public function ReadSensors(bool $manual = false): void
+    public function ReadSensors(): void
+    {
+        $this->readSensorValues(false);
+    }
+
+    public function ReadSensorsNow(): void
+    {
+        $this->readSensorValues(true);
+    }
+
+    private function readSensorValues(bool $manual): void
     {
         // Prevent overlapping TCP sessions when the requested polling interval
         // is shorter than the duration of a sensor transaction.
@@ -446,7 +456,7 @@ class ZehnderComfoAir extends IPSModule
     public function RequestAction($ident, $value)
     {
         if ($ident === 'TileRefresh') {
-            $this->ReadSensors(true);
+            $this->ReadSensorsNow();
             return;
         }
         if ($ident === 'TileReadStatus') {

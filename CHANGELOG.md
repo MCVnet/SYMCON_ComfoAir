@@ -2,6 +2,7 @@
 
 ## 1.0.5 · Build 107
 
+- Sensor-Timer und manuelle Sensorabfrage nutzen getrennte Symcon-Einstiege ohne zusätzliche Skriptparameter.
 - Einheitlicher Modulname Zehnder ComfoAir in Symcon, Visualisierung und Dokumentation.
 
 ## 1.0.5 · Build 106
