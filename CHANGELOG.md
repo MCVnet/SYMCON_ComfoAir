@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 · Build 120
+
+- Statusvariablen liegen direkt unter der Instanz. Beim Update werden vorhandene Variablen unter Beibehaltung ihrer Objekt-IDs zurückverschoben. Leere Modulkategorien und die zugehörigen alten Variablenlinks werden entfernt.
+
 ## 1.1 Final · Build 119
 
 - Konfigurierbare Überschriften für Standard- und Mini-Kachel. Die Steuerung startet eingeklappt.

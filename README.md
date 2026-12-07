@@ -1,8 +1,8 @@
-# Zehnder ComfoAir – Version 1.1 Final
+# Zehnder ComfoAir – Version 1.1.1
 
 Ein IP-Symcon-Modul (SymBox/Windows/Linux) zur lokalen Kommunikation mit **Zehnder ComfoAir** über die **ComfoConnect LAN C**. Keine Cloud, kein Docker, kein separater Python-Dienst.
 
-> **Freigabestatus:** Version 1.1 Final ist auf GitHub veröffentlicht. Der Sensorabruf wurde im Projekt an einer ComfoAir-Anlage getestet. Die vollständige Validierung der Steuerbefehle, der Migration auf einer SymBox und weiterer Geräte der Q-Serie steht aus.
+> **Freigabestatus:** Version 1.1.1 ist auf GitHub veröffentlicht. Der Sensorabruf wurde im Projekt an einer ComfoAir-Anlage getestet. Die vollständige Validierung der Steuerbefehle, der Migration auf einer SymBox und weiterer Geräte der Q-Serie steht aus.
 
 ## Voraussetzungen
 
@@ -30,7 +30,7 @@ Unter **Visualisierung → Kachelüberschrift** kannst du den Symcon-Titel verwe
 
 In der Kachel unter **Steuerung → Boost** stellst du die Laufzeit in Minuten ein und wählst **Starten**. Der LAN C beendet den Boost nach Ablauf des Timers. Beide Kacheln zeigen die verbleibende Zeit für über das Modul gestartete Boosts. **Aus** bricht den Boost vorzeitig ab. Bei manuellem Abbruch oder Ablauf fordert Symcon Lüftungsstufe 1 an. Bei einem Verbindungsfehler beim Ablauf versucht Symcon die Umschaltung erneut, solange die Steuerung freigegeben ist. Die Instanzeinstellung **Boost-Dauer** liefert den Vorgabewert und gilt weiterhin für die Instanzbuttons und die Symcon-Variable.
 
-Die Kachelsteuerung startet eingeklappt. Unter der Instanz stehen die Kategorien **Messwerte**, **Steuerung** und **Diagnose** mit den Originalvariablen. Beim Update bleiben ihre Objekt-IDs erhalten. Eigene Skripte, die eine Variable bisher per Ident direkt unter der Instanz gesucht haben, können stattdessen `ZQN_GetVariableID($instanzID, 'BoostDuration')` verwenden. Über die Aktion der Variable **Boost-Laufzeit starten** (`BoostDuration`) startet ein Wert von 60 bis 86400 Sekunden den Boost, `0` beendet ihn. **Boost-Restzeit** (`BoostRemaining`) zeigt die verbleibenden Sekunden.
+Die Kachelsteuerung startet eingeklappt. Die Statusvariablen liegen direkt unter der Instanz. Beim Update werden vorhandene Variablen aus den früheren Modulkategorien zurückverschoben. Ihre Objekt-IDs bleiben erhalten. Über die Aktion der Variable **Boost-Laufzeit starten** (`BoostDuration`) startet ein Wert von 60 bis 86400 Sekunden den Boost, `0` beendet ihn. **Boost-Restzeit** (`BoostRemaining`) zeigt die verbleibenden Sekunden.
 
 ## Funktionen
 

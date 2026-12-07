@@ -18,7 +18,7 @@ class ZehnderComfoAir extends IPSModule
     public function Create()
     {
         parent::Create();
-        $this->restoreVariablesForRegistration();
+        $this->migrateLegacyCategories();
         $this->SetVisualizationType(1); // HTML SDK, Symcon >= 7.1
         $this->RegisterPropertyString('Host', '');
         $this->RegisterPropertyInteger('Port', 56747);
@@ -75,7 +75,7 @@ class ZehnderComfoAir extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
-        $this->organizeVariables();
+        $this->migrateLegacyCategories();
         $this->writeVariable('BoostRemaining', max(0, $this->ReadAttributeInteger('BoostEndsAt') - time()));
         if ($this->ReadAttributeString('ClientUUID') === '') {
             $this->WriteAttributeString('ClientUUID', bin2hex(random_bytes(16)));
@@ -95,83 +95,48 @@ class ZehnderComfoAir extends IPSModule
         $this->sendTileUpdate();
     }
 
-    private function variableGroups(): array
+    private function migrateLegacyCategories(): void
     {
-        return [
+        $groups = [
             'Measurements' => ['Messwerte', array_map(static function ($id) { return 'Sensor' . $id; }, array_keys(self::SENSORS))],
             'Controls' => ['Steuerung', ['Speed', 'Mode', 'Boost', 'BoostDuration', 'BoostRemaining', 'Bypass', 'TempProfile']],
             'Diagnostics' => ['Diagnose', ['State', 'Bridge', 'NodeInfo', 'LastResponse', 'SensorUpdated', 'SensorAvailability', 'SensorDiagnostics', 'ProtocolDiagnostics', 'RawSensorData', 'RawSensorSummary', 'ControlStatus', 'ControlObserved', 'LastCommand']]
         ];
-    }
-
-    private function restoreVariablesForRegistration(): void
-    {
-        // The SDK registers status variables directly beneath the instance.
-        foreach ($this->variableGroups() as $ident => [, $variables]) {
+        foreach ($groups as $ident => [$name, $variables]) {
             $category = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
             if (!$category || !IPS_CategoryExists($category)) {
                 continue;
             }
-            foreach ($variables as $variable) {
-                $id = @IPS_GetObjectIDByIdent($variable, $category);
-                if ($id && IPS_VariableExists($id) && !@IPS_GetObjectIDByIdent($variable, $this->InstanceID)) {
-                    IPS_SetParent($id, $this->InstanceID);
-                }
-            }
-        }
-    }
 
-    private function organizeVariables(): void
-    {
-        foreach ($this->variableGroups() as $ident => [$label, $variables]) {
-            $category = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
-            if (!$category) {
-                $category = IPS_CreateCategory();
-                IPS_SetParent($category, $this->InstanceID);
-                IPS_SetIdent($category, $ident);
-                IPS_SetName($category, $label);
-            }
-            if (!IPS_CategoryExists($category)) {
-                throw new RuntimeException('Objekt für Kategorie ' . $label . ' ist bereits belegt.');
-            }
             foreach ($variables as $variable) {
-                $id = @IPS_GetObjectIDByIdent($variable, $this->InstanceID);
-                if (!$id || !IPS_VariableExists($id)) {
+                $child = @IPS_GetObjectIDByIdent($variable, $category);
+                if (!$child) {
                     continue;
                 }
-                $existing = @IPS_GetObjectIDByIdent($variable, $category);
-                if ($existing && IPS_LinkExists($existing) && IPS_GetLink($existing)['TargetID'] === $id) {
-                    IPS_DeleteLink($existing);
-                    $existing = false;
+                $direct = @IPS_GetObjectIDByIdent($variable, $this->InstanceID);
+                if (!$direct && IPS_VariableExists($child)) {
+                    if (!IPS_SetParent($child, $this->InstanceID)) {
+                        throw new RuntimeException('Variable konnte nicht verschoben werden: ' . $variable);
+                    }
+                } elseif ($direct && IPS_VariableExists($direct) && IPS_LinkExists($child)
+                    && IPS_GetLink($child)['TargetID'] === $direct) {
+                    IPS_DeleteLink($child);
                 }
-                if ($existing) {
-                    throw new RuntimeException('Variablen-Ident in ' . $label . ' ist bereits belegt: ' . $variable);
-                }
-                IPS_SetParent($id, $category);
+            }
+
+            if (IPS_GetName($category) === $name && IPS_GetChildrenIDs($category) === []) {
+                IPS_DeleteCategory($category);
             }
         }
     }
 
     public function GetVariableID(string $ident): int
     {
-        foreach ($this->variableGroups() as $categoryIdent => [, $variables]) {
-            if (!in_array($ident, $variables, true)) {
-                continue;
-            }
-            $category = @IPS_GetObjectIDByIdent($categoryIdent, $this->InstanceID);
-            if ($category && IPS_CategoryExists($category)) {
-                $id = @IPS_GetObjectIDByIdent($ident, $category);
-                if ($id && IPS_VariableExists($id)) {
-                    return $id;
-                }
-            }
-            $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
-            if ($id && IPS_VariableExists($id)) {
-                return $id;
-            }
-            break;
+        $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+        if (!$id || !IPS_VariableExists($id)) {
+            throw new InvalidArgumentException('Unbekannte Modulvariable: ' . $ident);
         }
-        throw new InvalidArgumentException('Unbekannte Modulvariable: ' . $ident);
+        return $id;
     }
 
     private function writeVariable(string $ident, $value): void
