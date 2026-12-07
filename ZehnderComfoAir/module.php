@@ -24,6 +24,7 @@ class ZehnderComfoAir extends IPSModule
         $this->RegisterPropertyInteger('Port', 56747);
         $this->RegisterPropertyInteger('PIN', 0);
         $this->RegisterPropertyInteger('Interval', 0);
+        $this->RegisterPropertyString('SensorSelection', 'all');
         $this->RegisterPropertyBoolean('EnableControl', false);
         $this->RegisterPropertyString('TileTheme', 'light');
         $this->RegisterPropertyString('TileLayout', 'standard');
@@ -121,6 +122,11 @@ class ZehnderComfoAir extends IPSModule
                 } elseif ($direct && IPS_VariableExists($direct) && IPS_LinkExists($child)
                     && IPS_GetLink($child)['TargetID'] === $direct) {
                     IPS_DeleteLink($child);
+                } elseif ($direct && IPS_VariableExists($child)) {
+                    IPS_LogMessage('Zehnder ComfoAir', sprintf(
+                        'Instanz %d: Konflikt für %s. Aktives Objekt #%d, früheres Objekt #%d in %s. Beide Objekte bleiben erhalten.',
+                        $this->InstanceID, $variable, $direct, $child, $name
+                    ));
                 }
             }
 
@@ -383,6 +389,18 @@ class ZehnderComfoAir extends IPSModule
         $this->readSensorValues(true);
     }
 
+    private function selectedSensors(): array
+    {
+        switch ($this->ReadPropertyString('SensorSelection')) {
+            case 'temperature':
+                return array_intersect_key(self::SENSORS, array_flip([276, 221, 274, 275]));
+            case 'operation':
+                return array_intersect_key(self::SENSORS, array_flip([120, 119, 128, 192]));
+            default:
+                return self::SENSORS;
+        }
+    }
+
     private function readSensorValues(bool $manual): void
     {
         $lockName = $this->tcpLockName();
@@ -423,8 +441,13 @@ class ZehnderComfoAir extends IPSModule
             }
             if (!$confirmed) { throw new Exception('Keine StartSession-Bestätigung erhalten'); }
             $this->sendPacket($socket, $client, $bridge, 42, 11, ''); // Node discovery (read-only)
+            $sensors = $this->selectedSensors();
+            $expected = array_keys($sensors);
+            $pending = $sensors;
+            $requestSensors = [];
             $ref = 12;
-            foreach (self::SENSORS as $pdid => $sensor) {
+            foreach ($sensors as $pdid => $sensor) {
+                $requestSensors[$ref] = $pdid;
                 $request = $this->fieldInt(1, $pdid) . $this->fieldInt(2, 1) . $this->fieldInt(3, $sensor[1]) . $this->fieldInt(4, 0xFFFFFFFF);
                 $this->sendPacket($socket, $client, $bridge, 38, $ref++, $request);
             }
@@ -440,7 +463,7 @@ class ZehnderComfoAir extends IPSModule
             $deadline = microtime(true) + 18;
             // LAN C often sends initial zero placeholders on a new subscription.
             // Never stop just because we have received one frame for each PDID.
-            while (microtime(true) < $deadline && count($received) < count(self::SENSORS)) {
+            while (microtime(true) < $deadline && $pending) {
                 try { [$op, $msg] = $this->readPacket($socket); }
                 catch (Throwable $e) {
                     if ($e->getCode() !== self::TCP_IDLE_TIMEOUT) {
@@ -452,19 +475,23 @@ class ZehnderComfoAir extends IPSModule
                 $packetTypes[$type] = ($packetTypes[$type] ?? 0) + 1;
                 if ($type === 39) {
                     $requestRef = $op[4] ?? 0;
-                    $pdid = array_keys(self::SENSORS)[$requestRef - 12] ?? null;
+                    $pdid = $requestSensors[$requestRef] ?? null;
                     if ($pdid !== null) {
-                        if (($op[2] ?? 0) !== 0) { $errors[] = 'PDID ' . $pdid . ': Bestätigungscode ' . $op[2]; }
+                        if (($op[2] ?? 0) !== 0) {
+                            $errors[] = 'PDID ' . $pdid . ': Bestätigungscode ' . $op[2];
+                            unset($pending[$pdid], $received[$pdid]);
+                            unset($sensors[$pdid]);
+                        }
                         else { $acknowledged[$pdid] = true; }
                     }
                 } elseif ($type === 40) {
                     $fields = $this->parse($msg);
                     $pdid = $fields[1] ?? 0;
-                    if (!isset(self::SENSORS[$pdid]) || !isset($fields[2])) {
+                    if (!isset($sensors[$pdid]) || !isset($fields[2])) {
                         $unmatched[] = 'PDID ' . $pdid . ' / Datenfeld ' . (isset($fields[2]) ? 'ja' : 'nein');
                         continue;
                     }
-                    $sensor = self::SENSORS[$pdid];
+                    $sensor = $sensors[$pdid];
                     $bytes = $fields[2];
                     $notificationsPerSensor[$pdid] = ($notificationsPerSensor[$pdid] ?? 0) + 1;
                     $rawMessages[$pdid] = 'PDID ' . $pdid . ' | Meldung ' . $notificationsPerSensor[$pdid] . ' | Typ ' . $sensor[1] . ' | Länge ' . strlen($bytes) . ' | Bytes ' . strtoupper(bin2hex($bytes)) . ' | Nachricht ' . strtoupper(bin2hex($msg));
@@ -488,16 +515,17 @@ class ZehnderComfoAir extends IPSModule
                         continue;
                     }
                     $received[$pdid] = (float) $value;
+                    unset($pending[$pdid]);
                 }
             }
             $zeroCount = count(array_filter($received, static function ($v) { return $v == 0; }));
             $this->writeVariable('RawSensorData', $rawMessages ? implode("\n", $rawMessages) : 'Keine Rohdaten empfangen');
             $this->writeVariable('RawSensorSummary', count($notificationsPerSensor) . ' Sensor-IDs mit Telegrammen, ' . array_sum($notificationsPerSensor) . ' Nachrichten insgesamt; ' . count($initialZeros) . ' initiale Nullmeldungen verworfen; ' . count($received) . ' Werte nach Filter; davon ' . $zeroCount . ' Nullwerte.');
-            $summary = count($received) . '/' . count(self::SENSORS) . ' Sensorwerte empfangen; '
+            $summary = count($received) . '/' . count($expected) . ' Sensorwerte empfangen; '
                 . count($acknowledged) . ' Abonnements bestätigt';
             if ($errors) { $summary .= '; Fehler: ' . implode(', ', $errors); }
             if ($initialZeros) { $summary .= '; initiale Nullmeldungen: ' . implode(', ', array_keys($initialZeros)); }
-            if (count($received) < count(self::SENSORS)) { $summary .= '; fehlende aktualisierte Sensoren: ' . implode(', ', array_diff(array_keys(self::SENSORS), array_keys($received))); }
+            if (count($received) < count($expected)) { $summary .= '; fehlende aktualisierte Sensoren: ' . implode(', ', array_diff($expected, array_keys($received))); }
             foreach ($received as $pdid => $value) {
                 $this->writeVariable('Sensor' . $pdid, $value);
             }
@@ -586,6 +614,7 @@ class ZehnderComfoAir extends IPSModule
         $socket = false;
         $started = false;
         $node = 0;
+        $boostStopped = false;
         try {
             if ($expiredAt !== 0 && $this->ReadAttributeInteger('BoostEndsAt') !== $expiredAt) {
                 return;
@@ -650,6 +679,15 @@ class ZehnderComfoAir extends IPSModule
                     break;
                 }
                 if (!$found) { throw new Exception('Keine Bestätigung für Steuertelegramm ' . ($index + 1)); }
+                if ($ident === 'Boost' && !$value && $expiredAt === 0 && $index === 0) {
+                    $boostStopped = true;
+                    // Keep the stage-one retry armed until its own confirmation arrives.
+                    $this->WriteAttributeInteger('BoostEndsAt', time());
+                    $this->SetTimerInterval('BoostExpiry', 5000);
+                    $this->writeVariable('BoostDuration', 0);
+                    $this->writeVariable('BoostRemaining', 0);
+                    $this->writeVariable('Boost', false);
+                }
             }
             $timestamp = date('Y-m-d H:i:s');
             $status = $timestamp . ': ' . $label . ' bestätigt (RMI).'
@@ -669,12 +707,17 @@ class ZehnderComfoAir extends IPSModule
             }
             $this->writeVariable($ident, $value);
         } catch (Throwable $e) {
-            $this->writeVariable('ControlStatus', date('Y-m-d H:i:s') . ': ' . $label . ' FEHLER: ' . $e->getMessage());
+            $failure = $boostStopped ? 'Boost beendet, Lüftungsstufe 1 ausstehend' : $label;
+            $this->writeVariable('ControlStatus', date('Y-m-d H:i:s') . ': ' . $failure . ' FEHLER: ' . $e->getMessage());
             $this->writeVariable('LastCommand', date('Y-m-d H:i:s') . ' | FEHLER ' . $ident . ': ' . $e->getMessage());
             if ($expiredAt !== 0) {
                 $this->SetTimerInterval('BoostExpiry', 5000);
             }
             $this->SendDebug('Steuerung', $e->getMessage(), 0);
+            $this->sendTileUpdate();
+            if ($boostStopped) {
+                throw new RuntimeException($failure . ': ' . $e->getMessage(), 0, $e);
+            }
             throw $e;
         } finally {
             if (is_resource($socket)) {
@@ -845,7 +888,8 @@ class ZehnderComfoAir extends IPSModule
         ];
         $availability = GetValue($this->GetVariableID('SensorAvailability'));
         $available = explode(', ', $availability);
-        foreach (self::SENSORS as $pdid => $_) {
+        $selected = $this->selectedSensors();
+        foreach ($selected as $pdid => $_) {
             $id = $this->GetVariableID('Sensor' . $pdid);
             $state['values'][(string)$pdid] = $id && in_array((string) $pdid, $available, true) ? GetValue($id) : null;
         }
@@ -858,7 +902,7 @@ class ZehnderComfoAir extends IPSModule
             if ($id) { $state[$key] = (string)GetValue($id); }
         }
         $count = count(array_filter($state['values'], static function ($value) { return $value !== null; }));
-        $state['sensorCount'] = count(self::SENSORS);
+        $state['sensorCount'] = count($selected);
         $state['availableCount'] = $count;
         $updatedAt = strtotime($state['updated']);
         $state['expiresAt'] = $updatedAt !== false && $state['interval'] > 0

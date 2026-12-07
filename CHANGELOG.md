@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 Final · Build 121
+
+- Boost-Abbruch und Lüftungsstufe 1 werden separat bestätigt. Eine ausstehende Umschaltung wird erneut versucht.
+- Auswahl der Sensorgruppen. Abgelehnte Sensorabonnements blockieren den Abruf nicht bis zum Zeitlimit.
+- Die Migration protokolliert doppelte Variablen-Idents mit beiden Objekt-IDs.
+
 ## 1.1.1 · Build 120
 
 - Statusvariablen liegen direkt unter der Instanz. Beim Update werden vorhandene Variablen unter Beibehaltung ihrer Objekt-IDs zurückverschoben. Leere Modulkategorien und die zugehörigen alten Variablenlinks werden entfernt.

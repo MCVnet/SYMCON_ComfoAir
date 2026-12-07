@@ -36,6 +36,25 @@
           "type": "NumberSpinner",
           "name": "Interval",
           "caption": "Sensorabfrage alle N Sekunden (0 = Aus, Mindestwert 5 Sekunden)"
+        },
+        {
+          "type": "Select",
+          "name": "SensorSelection",
+          "caption": "Messwerte abfragen",
+          "options": [
+            {
+              "caption": "Alle Messwerte",
+              "value": "all"
+            },
+            {
+              "caption": "Nur Temperaturen",
+              "value": "temperature"
+            },
+            {
+              "caption": "Nur Luftmengen, Leistung und Filter",
+              "value": "operation"
+            }
+          ]
         }
       ]
     },
