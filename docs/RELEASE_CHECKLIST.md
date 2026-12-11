@@ -1,4 +1,4 @@
-# Release-Checkliste 1.2.0
+# Release-Checkliste 1.2.5
 
 - [x] `library.json`/`module.json` gültiges JSON, URL-Werte als Strings
 - [x] Separate Bibliotheks- und Modul-GUIDs geprüft

@@ -1,8 +1,8 @@
-# Zehnder ComfoAir – Version 1.2.0 Final
+# Zehnder ComfoAir – Version 1.2.5 Final
 
 Ein IP-Symcon-Modul (SymBox/Windows/Linux) zur lokalen Kommunikation mit **Zehnder ComfoAir** über die **ComfoConnect LAN C**. Keine Cloud, kein Docker, kein separater Python-Dienst.
 
-> **Freigabestatus:** Version 1.2.0 Final ist auf GitHub veröffentlicht. Der Sensorabruf wurde im Projekt an einer ComfoAir-Anlage getestet. Die vollständige Validierung der Steuerbefehle, der Migration auf einer SymBox und weiterer Geräte der Q-Serie steht aus.
+> **Freigabestatus:** Version 1.2.5 Final ist auf GitHub veröffentlicht. Der Sensorabruf wurde im Projekt an einer ComfoAir-Anlage getestet. Die vollständige Validierung der Steuerbefehle, der Migration auf einer SymBox und weiterer Geräte der Q-Serie steht aus.
 
 ## Voraussetzungen
 

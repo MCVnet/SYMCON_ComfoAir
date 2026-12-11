@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.5 Final · Build 125
+
+- Migrationskonflikte werden als Warnungen der jeweiligen Symcon-Instanz protokolliert.
+
 ## 1.2.0 Final · Build 121
 
 - Boost-Abbruch und Lüftungsstufe 1 werden separat bestätigt. Eine ausstehende Umschaltung wird erneut versucht.
