@@ -123,10 +123,10 @@ class ZehnderComfoAir extends IPSModule
                     && IPS_GetLink($child)['TargetID'] === $direct) {
                     IPS_DeleteLink($child);
                 } elseif ($direct && IPS_VariableExists($child)) {
-                    IPS_LogMessage('Zehnder ComfoAir', sprintf(
+                    $this->LogMessage(sprintf(
                         'Instanz %d: Konflikt für %s. Aktives Objekt #%d, früheres Objekt #%d in %s. Beide Objekte bleiben erhalten.',
                         $this->InstanceID, $variable, $direct, $child, $name
-                    ));
+                    ), KL_WARNING);
                 }
             }
 
